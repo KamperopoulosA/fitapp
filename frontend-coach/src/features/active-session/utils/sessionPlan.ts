@@ -1,0 +1,36 @@
+import type { PlannedSet, SetLog, SessionSummary, SetStatus } from '../types';
+import type { WorkoutTemplate } from '../../templates/types';
+
+export function buildPlannedSets(template: WorkoutTemplate): PlannedSet[] {
+  return template.exercises.flatMap((exercise) =>
+    Array.from({ length: exercise.sets }, (_, index) => ({
+      id: `${template.id}-${exercise.name.toLowerCase().replaceAll(' ', '-')}-${index + 1}`,
+      exerciseName: exercise.name,
+      exerciseSetNumber: index + 1,
+      target: exercise.target,
+    })),
+  );
+}
+
+export function createSetLog(plannedSet: PlannedSet, completedValue: number, status: SetStatus): SetLog {
+  return {
+    plannedSetId: plannedSet.id,
+    exerciseName: plannedSet.exerciseName,
+    setNumber: plannedSet.exerciseSetNumber,
+    plannedValue: plannedSet.target.value,
+    plannedUnit: plannedSet.target.unit,
+    completedValue: status === 'skipped' ? 0 : completedValue,
+    status,
+  };
+}
+
+export function createSessionSummary(template: WorkoutTemplate, plannedSets: PlannedSet[], logs: SetLog[]): SessionSummary {
+  return {
+    templateId: template.id,
+    templateName: template.name,
+    intervalType: template.intervalType,
+    totalPlannedSets: plannedSets.length,
+    logs,
+    finishedAt: new Date().toISOString(),
+  };
+}

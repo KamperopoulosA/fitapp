@@ -1,0 +1,31 @@
+import type { WorkoutTemplate } from '../templates/types';
+
+export type TimerPhase = 'WORK' | 'REST';
+
+export type SetStatus = 'completed' | 'failed' | 'skipped';
+
+export type PlannedSet = {
+  id: string;
+  exerciseName: string;
+  exerciseSetNumber: number;
+  target: WorkoutTemplate['exercises'][number]['target'];
+};
+
+export type SetLog = {
+  plannedSetId: string;
+  exerciseName: string;
+  setNumber: number;
+  plannedValue: number;
+  plannedUnit: 'reps' | 'seconds';
+  completedValue: number;
+  status: SetStatus;
+};
+
+export type SessionSummary = {
+  templateId: string;
+  templateName: string;
+  intervalType: WorkoutTemplate['intervalType'];
+  totalPlannedSets: number;
+  logs: SetLog[];
+  finishedAt: string;
+};
