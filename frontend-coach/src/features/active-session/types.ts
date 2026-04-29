@@ -21,12 +21,21 @@ export type SetLog = {
   status: SetStatus;
 };
 
+export type SessionPlannedSet = {
+  id: string;
+  exerciseName: string;
+  setNumber: number;
+  plannedValue: number;
+  plannedUnit: 'reps' | 'seconds';
+};
+
 export type SessionSummary = {
   templateId: string;
   templateName: string;
   intervalType: WorkoutTemplate['intervalType'];
   totalPlannedSets: number;
   totalPlannedValue: number;
+  plannedSets: SessionPlannedSet[];
   logs: SetLog[];
   finishedAt: string;
 };

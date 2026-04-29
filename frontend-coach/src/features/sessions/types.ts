@@ -2,7 +2,7 @@ import type { SetStatus } from '../active-session/types';
 
 export type NextTargetClassification = 'EASY' | 'NORMAL' | 'HARD' | 'FAILED';
 
-export type DifficultyValue = 'EASY' | 'NORMAL' | 'HARD';
+export type DifficultyValue = 'EASY' | 'NORMAL' | 'HARD' | 'FAILED';
 
 export type SessionSetResult = {
   id: string;
@@ -12,6 +12,11 @@ export type SessionSetResult = {
   plannedUnit: 'reps' | 'seconds';
   completedValue: number;
   status: SetStatus;
+};
+
+export type SessionVolumeTotal = {
+  unit: 'reps' | 'seconds';
+  value: number;
 };
 
 export type NextTargetResult = {
@@ -26,6 +31,7 @@ export type SessionResult = {
   completedBlock: string;
   plannedTarget: string;
   totalPlannedValue: number;
+  plannedTotals: SessionVolumeTotal[];
   difficulty: DifficultyValue;
   sets: SessionSetResult[];
   nextTarget: NextTargetResult;

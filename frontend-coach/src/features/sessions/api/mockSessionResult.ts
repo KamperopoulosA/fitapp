@@ -5,6 +5,7 @@ export const mockSessionResult: SessionResult = {
   completedBlock: 'Weighted Dips',
   plannedTarget: '20 sets x 7 reps',
   totalPlannedValue: 140,
+  plannedTotals: [{ value: 140, unit: 'reps' }],
   difficulty: 'HARD',
   sets: Array.from({ length: 20 }, (_, index) => {
     const completedValue = index < 16 ? 7 : 6;

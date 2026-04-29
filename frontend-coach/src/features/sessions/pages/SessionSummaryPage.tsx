@@ -3,16 +3,18 @@ import type { SessionSummary } from '../../active-session/types';
 import { NextTargetResultCard } from '../components/NextTargetResultCard';
 import { SessionTotalsCard } from '../components/SessionTotalsCard';
 import { SetResultList } from '../components/SetResultList';
+import type { SessionResult } from '../types';
 import { toSessionResult } from '../utils/sessionResult';
 
 type SessionSummaryLocationState = {
+  result?: SessionResult;
   summary?: SessionSummary;
 };
 
 export function SessionSummaryPage() {
   const location = useLocation();
   const state = location.state as SessionSummaryLocationState | null;
-  const result = toSessionResult(state?.summary);
+  const result = state?.result ?? toSessionResult(state?.summary);
 
   return (
     <div className="space-y-5">
@@ -43,4 +45,3 @@ export function SessionSummaryPage() {
     </div>
   );
 }
-

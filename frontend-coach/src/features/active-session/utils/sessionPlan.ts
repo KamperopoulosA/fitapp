@@ -31,6 +31,13 @@ export function createSessionSummary(template: WorkoutTemplate, plannedSets: Pla
     intervalType: template.intervalType,
     totalPlannedSets: plannedSets.length,
     totalPlannedValue: plannedSets.reduce((sum, set) => sum + set.target.value, 0),
+    plannedSets: plannedSets.map((set) => ({
+      id: set.id,
+      exerciseName: set.exerciseName,
+      setNumber: set.exerciseSetNumber,
+      plannedValue: set.target.value,
+      plannedUnit: set.target.unit,
+    })),
     logs,
     finishedAt: new Date().toISOString(),
   };
