@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { StatusPill } from '../../../shared/components/StatusPill';
 import type { PlannedSet, TimerPhase } from '../types';
 
@@ -6,8 +7,10 @@ type ActiveTimerDisplayProps = {
   currentSetIndex: number;
   totalSets: number;
   phase: TimerPhase;
-  remainingSeconds: number;
-  isWorkTimeExpired: boolean;
+  workSeconds: number;
+  restSeconds: number;
+  isFinished: boolean;
+  onRestComplete: () => void;
 };
 
 function formatTime(totalSeconds: number) {
@@ -24,9 +27,36 @@ export function ActiveTimerDisplay({
   currentSetIndex,
   totalSets,
   phase,
-  remainingSeconds,
-  isWorkTimeExpired,
+  workSeconds,
+  restSeconds,
+  isFinished,
+  onRestComplete,
 }: ActiveTimerDisplayProps) {
+  const [remainingSeconds, setRemainingSeconds] = useState(phase === 'WORK' ? workSeconds : restSeconds);
+  const isWorkTimeExpired = phase === 'WORK' && remainingSeconds === 0;
+
+  useEffect(() => {
+    setRemainingSeconds(phase === 'WORK' ? workSeconds : restSeconds);
+  }, [currentSet.id, phase, restSeconds, workSeconds]);
+
+  useEffect(() => {
+    if (isFinished || remainingSeconds <= 0) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setRemainingSeconds((seconds) => Math.max(seconds - 1, 0));
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [isFinished, remainingSeconds]);
+
+  useEffect(() => {
+    if (phase === 'REST' && remainingSeconds === 0) {
+      onRestComplete();
+    }
+  }, [onRestComplete, phase, remainingSeconds]);
+
   return (
     <section className="rounded-lg border border-slate-200 bg-slate-950 p-5 text-white shadow-soft">
       <div className="flex items-center justify-between gap-3">

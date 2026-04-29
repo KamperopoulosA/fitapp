@@ -51,23 +51,23 @@ export function SetLogger({
         <button
           className="min-h-12 rounded-md bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800"
           type="button"
-          onClick={() => onSaveSet('completed')}
+          onClick={() => onSaveSet('COMPLETED')}
         >
-          Completed
+          COMPLETED
         </button>
         <button
           className="min-h-12 rounded-md bg-amber-600 px-4 py-2 text-sm font-bold text-white hover:bg-amber-700"
           type="button"
-          onClick={() => onSaveSet('failed')}
+          onClick={() => onSaveSet('FAILED')}
         >
-          Failed
+          FAILED
         </button>
         <button
           className="min-h-12 rounded-md bg-slate-700 px-4 py-2 text-sm font-bold text-white hover:bg-slate-800"
           type="button"
-          onClick={() => onSaveSet('skipped')}
+          onClick={() => onSaveSet('SKIPPED')}
         >
-          Skipped
+          SKIPPED
         </button>
       </div>
     </Card>

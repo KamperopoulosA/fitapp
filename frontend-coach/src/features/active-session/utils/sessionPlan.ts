@@ -19,7 +19,7 @@ export function createSetLog(plannedSet: PlannedSet, completedValue: number, sta
     setNumber: plannedSet.exerciseSetNumber,
     plannedValue: plannedSet.target.value,
     plannedUnit: plannedSet.target.unit,
-    completedValue: status === 'skipped' ? 0 : completedValue,
+    completedValue: status === 'SKIPPED' ? 0 : completedValue,
     status,
   };
 }
@@ -30,6 +30,7 @@ export function createSessionSummary(template: WorkoutTemplate, plannedSets: Pla
     templateName: template.name,
     intervalType: template.intervalType,
     totalPlannedSets: plannedSets.length,
+    totalPlannedValue: plannedSets.reduce((sum, set) => sum + set.target.value, 0),
     logs,
     finishedAt: new Date().toISOString(),
   };

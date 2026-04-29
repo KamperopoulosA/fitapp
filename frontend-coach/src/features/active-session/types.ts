@@ -2,7 +2,7 @@ import type { WorkoutTemplate } from '../templates/types';
 
 export type TimerPhase = 'WORK' | 'REST';
 
-export type SetStatus = 'completed' | 'failed' | 'skipped';
+export type SetStatus = 'COMPLETED' | 'FAILED' | 'SKIPPED';
 
 export type PlannedSet = {
   id: string;
@@ -26,6 +26,7 @@ export type SessionSummary = {
   templateName: string;
   intervalType: WorkoutTemplate['intervalType'];
   totalPlannedSets: number;
+  totalPlannedValue: number;
   logs: SetLog[];
   finishedAt: string;
 };

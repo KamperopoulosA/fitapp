@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Card } from '../../../shared/components/Card';
 import { StatusPill } from '../../../shared/components/StatusPill';
@@ -17,46 +17,26 @@ export function ActiveSessionPage() {
   const plannedSets = useMemo(() => (template ? buildPlannedSets(template) : []), [template]);
   const [currentSetIndex, setCurrentSetIndex] = useState(0);
   const [phase, setPhase] = useState<TimerPhase>('WORK');
-  const [remainingSeconds, setRemainingSeconds] = useState(template?.timing.workSeconds ?? 0);
   const [completedValue, setCompletedValue] = useState(plannedSets[0]?.target.value ?? 0);
   const [logs, setLogs] = useState<SetLog[]>([]);
   const currentSet = plannedSets[currentSetIndex];
   const isFinished = logs.length >= plannedSets.length && plannedSets.length > 0;
-  const completedCount = logs.filter((log) => log.status === 'completed').length;
-  const failedCount = logs.filter((log) => log.status === 'failed').length;
-  const skippedCount = logs.filter((log) => log.status === 'skipped').length;
+  const completedCount = logs.filter((log) => log.status === 'COMPLETED').length;
+  const failedCount = logs.filter((log) => log.status === 'FAILED').length;
+  const skippedCount = logs.filter((log) => log.status === 'SKIPPED').length;
   const latestLog = logs.at(-1);
   const isEditingLoggedSet = phase === 'REST' && latestLog?.plannedSetId === currentSet?.id;
-  const isWorkTimeExpired = phase === 'WORK' && remainingSeconds === 0;
 
-  useEffect(() => {
-    if (!template || !currentSet || isFinished) {
+  const moveToNextSet = useCallback(() => {
+    if (currentSetIndex >= plannedSets.length - 1) {
       return;
     }
 
-    setRemainingSeconds(phase === 'WORK' ? template.timing.workSeconds : template.timing.restSeconds);
-  }, [currentSetIndex, isFinished, phase, template, currentSet]);
-
-  useEffect(() => {
-    if (!template || isFinished || remainingSeconds <= 0) {
-      return;
-    }
-
-    const intervalId = window.setInterval(() => {
-      setRemainingSeconds((seconds) => Math.max(seconds - 1, 0));
-    }, 1000);
-
-    return () => window.clearInterval(intervalId);
-  }, [isFinished, remainingSeconds, template]);
-
-  useEffect(() => {
-    if (phase === 'REST' && remainingSeconds === 0 && currentSetIndex < plannedSets.length - 1) {
-      const nextSet = plannedSets[currentSetIndex + 1];
-      setCurrentSetIndex((index) => index + 1);
-      setCompletedValue(nextSet.target.value);
-      setPhase('WORK');
-    }
-  }, [currentSetIndex, phase, plannedSets, remainingSeconds]);
+    const nextSet = plannedSets[currentSetIndex + 1];
+    setCurrentSetIndex((index) => index + 1);
+    setCompletedValue(nextSet.target.value);
+    setPhase('WORK');
+  }, [currentSetIndex, plannedSets]);
 
   if (!template) {
     return (
@@ -88,7 +68,7 @@ export function ActiveSessionPage() {
 
   const saveSet = (status: SetStatus) => {
     const normalizedStatus =
-      status === 'completed' && completedValue < currentSet.target.value ? 'failed' : status;
+      status === 'COMPLETED' && completedValue < currentSet.target.value ? 'FAILED' : status;
     const nextLog = createSetLog(currentSet, Math.max(completedValue, 0), normalizedStatus);
 
     if (isEditingLoggedSet) {
@@ -131,8 +111,10 @@ export function ActiveSessionPage() {
         currentSetIndex={currentSetIndex}
         totalSets={plannedSets.length}
         phase={phase}
-        remainingSeconds={remainingSeconds}
-        isWorkTimeExpired={isWorkTimeExpired}
+        workSeconds={template.timing.workSeconds}
+        restSeconds={template.timing.restSeconds}
+        isFinished={isFinished}
+        onRestComplete={moveToNextSet}
       />
 
       <SetLogger
@@ -142,6 +124,16 @@ export function ActiveSessionPage() {
         onCompletedValueChange={setCompletedValue}
         onSaveSet={saveSet}
       />
+
+      {phase === 'REST' && currentSetIndex < plannedSets.length - 1 && (
+        <button
+          className="w-full rounded-md bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800"
+          type="button"
+          onClick={moveToNextSet}
+        >
+          Next Set
+        </button>
+      )}
 
       <SessionProgress
         loggedCount={logs.length}
