@@ -1,17 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StatusPill } from '../../../shared/components/StatusPill';
 import type { PlannedSet, TimerPhase } from '../types';
+import { isTimerAudioUnlocked, playTimerPhaseCue, unlockTimerAudio } from '../utils/timerAudio';
 
 type ActiveTimerDisplayProps = {
   currentSet: PlannedSet;
+  nextSet?: PlannedSet;
   currentSetIndex: number;
   totalSets: number;
   phase: TimerPhase;
   workSeconds: number;
   restSeconds: number;
   isFinished: boolean;
+  isPaused: boolean;
+  isSoundEnabled: boolean;
+  onSoundEnabledChange: (isEnabled: boolean) => void;
+  onTogglePaused: () => void;
+  onSkipRest: () => void;
   onRestComplete: () => void;
 };
+
+const SOUND_PREFERENCE_KEY = 'densityCoach.timer.soundEnabled';
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
@@ -24,23 +33,45 @@ function formatTime(totalSeconds: number) {
 
 export function ActiveTimerDisplay({
   currentSet,
+  nextSet,
   currentSetIndex,
   totalSets,
   phase,
   workSeconds,
   restSeconds,
   isFinished,
+  isPaused,
+  isSoundEnabled,
+  onSoundEnabledChange,
+  onTogglePaused,
+  onSkipRest,
   onRestComplete,
 }: ActiveTimerDisplayProps) {
   const [remainingSeconds, setRemainingSeconds] = useState(phase === 'WORK' ? workSeconds : restSeconds);
+  const [isAudioUnlocked, setIsAudioUnlocked] = useState(isTimerAudioUnlocked());
+  const previousPhaseRef = useRef<TimerPhase>(phase);
   const isWorkTimeExpired = phase === 'WORK' && remainingSeconds === 0;
+  const isRestPhase = phase === 'REST';
+  const canSkipRest = isRestPhase && Boolean(nextSet);
+  const phaseLabel = isPaused ? 'PAUSED' : isRestPhase ? 'RESTING' : 'WORK';
 
   useEffect(() => {
     setRemainingSeconds(phase === 'WORK' ? workSeconds : restSeconds);
   }, [currentSet.id, phase, restSeconds, workSeconds]);
 
   useEffect(() => {
-    if (isFinished || remainingSeconds <= 0) {
+    if (previousPhaseRef.current !== phase) {
+      previousPhaseRef.current = phase;
+
+      if (!isFinished && isSoundEnabled) {
+        const didPlay = playTimerPhaseCue(phase);
+        setIsAudioUnlocked(isTimerAudioUnlocked() || didPlay);
+      }
+    }
+  }, [isFinished, isSoundEnabled, phase]);
+
+  useEffect(() => {
+    if (isFinished || isPaused || remainingSeconds <= 0) {
       return;
     }
 
@@ -49,7 +80,7 @@ export function ActiveTimerDisplay({
     }, 1000);
 
     return () => window.clearInterval(intervalId);
-  }, [isFinished, remainingSeconds]);
+  }, [isFinished, isPaused, remainingSeconds]);
 
   useEffect(() => {
     if (phase === 'REST' && remainingSeconds === 0) {
@@ -57,34 +88,135 @@ export function ActiveTimerDisplay({
     }
   }, [onRestComplete, phase, remainingSeconds]);
 
+  const phaseDuration = phase === 'WORK' ? workSeconds : restSeconds;
+  const elapsedPercent = phaseDuration > 0 ? ((phaseDuration - remainingSeconds) / phaseDuration) * 100 : 0;
+  const ringStyle = {
+    background: `conic-gradient(${isPaused ? '#9ca3af' : isRestPhase ? '#7ef1e2' : '#087f72'} ${elapsedPercent}%, ${
+      isPaused ? 'rgba(156,163,175,0.22)' : isRestPhase ? 'rgba(255,255,255,0.18)' : '#e5e1e5'
+    } ${elapsedPercent}% 100%)`,
+  };
+  const panelClassName = isPaused
+    ? 'rounded-[1.75rem] border border-[#c9c3cb] bg-[#f0edef] p-5 text-center text-[#30323b] shadow-[0_14px_34px_rgba(18,20,30,0.05)] transition-colors duration-300 sm:p-7'
+    : isRestPhase
+    ? 'rounded-[1.75rem] border border-[#22324a] bg-[#121a2d] p-5 text-center text-white shadow-[0_18px_40px_rgba(10,16,30,0.2)] transition-colors duration-300 sm:p-7'
+    : 'rounded-[1.75rem] border border-[#cbc6cd] bg-[#fbf7f8] p-5 text-center shadow-[0_14px_34px_rgba(18,20,30,0.06)] transition-colors duration-300 sm:p-7';
+  const headingClassName = isRestPhase && !isPaused
+    ? 'mx-auto mt-5 max-w-3xl text-4xl font-black leading-tight tracking-tight text-white sm:text-5xl'
+    : 'mx-auto mt-5 max-w-3xl text-4xl font-black leading-tight tracking-tight text-[#141722] sm:text-5xl';
+  const targetClassName = isRestPhase && !isPaused
+    ? 'mt-3 text-5xl font-black uppercase leading-none text-[#8ff2e8] sm:text-6xl'
+    : 'mt-3 text-5xl font-black uppercase leading-none text-[#00796d] sm:text-6xl';
+  const setClassName = isRestPhase && !isPaused
+    ? 'mt-2 text-sm font-black uppercase tracking-[0.18em] text-[#c9d0dd]'
+    : 'mt-2 text-sm font-black uppercase tracking-[0.18em] text-[#777984]';
+  const innerRingClassName = isRestPhase && !isPaused
+    ? 'flex size-full items-center justify-center rounded-full bg-[#121a2d]'
+    : isPaused
+    ? 'flex size-full items-center justify-center rounded-full bg-[#f0edef]'
+    : 'flex size-full items-center justify-center rounded-full bg-[#fbf7f8]';
+  const timeClassName = isRestPhase && !isPaused
+    ? 'text-7xl font-black tabular-nums tracking-tight text-white sm:text-8xl'
+    : 'text-7xl font-black tabular-nums tracking-tight text-[#141722] sm:text-8xl';
+
+  async function handleTogglePaused() {
+    if (isSoundEnabled) {
+      setIsAudioUnlocked(await unlockTimerAudio());
+    }
+
+    onTogglePaused();
+  }
+
+  async function handleSkipRest() {
+    if (!canSkipRest) {
+      return;
+    }
+
+    if (isSoundEnabled) {
+      setIsAudioUnlocked(await unlockTimerAudio());
+    }
+
+    onSkipRest();
+  }
+
+  async function handleSoundToggle() {
+    const nextIsEnabled = !isSoundEnabled;
+    onSoundEnabledChange(nextIsEnabled);
+    localStorage.setItem(SOUND_PREFERENCE_KEY, String(nextIsEnabled));
+
+    if (nextIsEnabled) {
+      setIsAudioUnlocked(await unlockTimerAudio());
+    }
+  }
+
   return (
-    <section className="rounded-lg border border-slate-200 bg-slate-950 p-5 text-white shadow-soft">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm text-slate-300">Current block</p>
-          <h3 className="mt-1 text-2xl font-bold">{currentSet.exerciseName}</h3>
+    <section className={panelClassName}>
+      <StatusPill label="Current active set" tone="ready" />
+      <h3 className={headingClassName}>
+        {currentSet.exerciseName}
+      </h3>
+      <p className={targetClassName}>
+        {currentSet.target.value} {currentSet.target.unit}
+      </p>
+      <p className={setClassName}>
+        Set {currentSetIndex + 1} of {totalSets}
+      </p>
+
+      <div className="py-8">
+        <div className="mx-auto mb-4 grid max-w-[420px] grid-cols-2 gap-3">
+          <button
+            className="secondary-button min-h-12"
+            type="button"
+            onClick={handleTogglePaused}
+          >
+            {isPaused ? 'Resume' : 'Pause'}
+          </button>
+          <button
+            className="secondary-button min-h-12 disabled:cursor-not-allowed disabled:opacity-40"
+            disabled={!canSkipRest}
+            type="button"
+            onClick={handleSkipRest}
+          >
+            Skip Rest
+          </button>
         </div>
-        <div className="text-right">
-          <p className="text-sm text-slate-300">Set</p>
-          <p className="text-xl font-bold">
-            {currentSetIndex + 1}/{totalSets}
-          </p>
-        </div>
-      </div>
-      <div className="py-8 text-center">
         <div className="flex justify-center">
-          <StatusPill label={phase} tone={phase === 'WORK' ? 'work' : 'ready'} />
+          <StatusPill label={phaseLabel} tone={phase === 'WORK' && !isPaused ? 'work' : 'ready'} />
         </div>
-        <p className="mt-2 text-7xl font-black tabular-nums sm:text-8xl">{formatTime(remainingSeconds)}</p>
-        <p className="mt-3 text-lg font-semibold">
-          Target: {currentSet.target.value} {currentSet.target.unit}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+          <button
+            className="rounded-full border border-[#cbc6cd] bg-white px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-[#30323b]"
+            type="button"
+            onClick={handleSoundToggle}
+          >
+            Sound {isSoundEnabled ? 'On' : 'Off'}
+          </button>
+          {isSoundEnabled && !isAudioUnlocked && (
+            <p className={isRestPhase && !isPaused ? 'text-xs font-bold text-[#c9d0dd]' : 'text-xs font-bold text-[#777984]'}>
+              Tap any workout control to enable sound.
+            </p>
+          )}
+        </div>
+        <div className="mx-auto mt-6 flex aspect-square w-full max-w-[360px] items-center justify-center rounded-full p-4" style={ringStyle}>
+          <div className={innerRingClassName}>
+            <p className={timeClassName}>
+              {formatTime(remainingSeconds)}
+            </p>
+          </div>
+        </div>
         {isWorkTimeExpired && (
-          <p className="mt-3 rounded-md bg-white/10 px-3 py-2 text-sm font-semibold text-slate-100">
+          <p className="mt-4 rounded-xl bg-[#fff8ec] px-4 py-3 text-sm font-bold text-[#8a5200]">
             Work time is up. Log this set to start rest.
           </p>
         )}
       </div>
+      {nextSet && (
+        <div className="dark-card text-left">
+          <p className="section-kicker text-[#8ff2e8]">Next up</p>
+          <p className="mt-3 text-2xl font-black">
+            {nextSet.exerciseName} - {nextSet.target.value} {nextSet.target.unit}
+          </p>
+        </div>
+      )}
     </section>
   );
 }

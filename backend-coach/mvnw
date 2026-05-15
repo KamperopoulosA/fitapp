@@ -1,0 +1,25 @@
+#!/usr/bin/env sh
+set -eu
+
+MAVEN_VERSION="3.9.9"
+WRAPPER_DIR="$(CDPATH= cd -- "$(dirname -- "$0")/.mvn/wrapper" && pwd)"
+MAVEN_HOME="$WRAPPER_DIR/apache-maven-$MAVEN_VERSION"
+MAVEN_BIN="$MAVEN_HOME/bin/mvn"
+MAVEN_ZIP="$WRAPPER_DIR/apache-maven-$MAVEN_VERSION-bin.zip"
+MAVEN_URL="https://archive.apache.org/dist/maven/maven-3/$MAVEN_VERSION/binaries/apache-maven-$MAVEN_VERSION-bin.zip"
+
+if [ ! -x "$MAVEN_BIN" ]; then
+  mkdir -p "$WRAPPER_DIR"
+  echo "Downloading Apache Maven $MAVEN_VERSION..."
+  if command -v curl >/dev/null 2>&1; then
+    curl -fsSL "$MAVEN_URL" -o "$MAVEN_ZIP"
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q "$MAVEN_URL" -O "$MAVEN_ZIP"
+  else
+    echo "curl or wget is required to download Maven." >&2
+    exit 1
+  fi
+  unzip -q -o "$MAVEN_ZIP" -d "$WRAPPER_DIR"
+fi
+
+exec "$MAVEN_BIN" "$@"

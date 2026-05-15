@@ -1,0 +1,15 @@
+package com.densitycoach.progression;
+
+public enum ProgressionProfile {
+  GENERAL,
+  DIPS,
+  PULL_UPS,
+  SPLIT_SQUATS,
+  WEIGHTED_ENDURANCE,
+  BODYWEIGHT_ENDURANCE,
+  DENSITY_REPS,
+  DENSITY_TIME,
+  STRAIGHT_SETS_STRENGTH_ENDURANCE,
+  ISOMETRIC_HOLD,
+  UNILATERAL_VOLUME
+}

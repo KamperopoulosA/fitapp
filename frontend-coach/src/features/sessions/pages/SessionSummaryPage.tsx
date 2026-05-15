@@ -1,43 +1,119 @@
-import { Link, useLocation } from 'react-router-dom';
-import type { SessionSummary } from '../../active-session/types';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ApiErrorCard } from '../../../shared/components/ApiErrorCard';
+import { Card } from '../../../shared/components/Card';
+import { StatusPill } from '../../../shared/components/StatusPill';
 import { NextTargetResultCard } from '../components/NextTargetResultCard';
+import { BlockSummaryList } from '../components/BlockSummaryList';
+import { SessionComparisonCard } from '../components/SessionComparisonCard';
 import { SessionTotalsCard } from '../components/SessionTotalsCard';
 import { SetResultList } from '../components/SetResultList';
-import type { SessionResult } from '../types';
-import { toSessionResult } from '../utils/sessionResult';
-
-type SessionSummaryLocationState = {
-  result?: SessionResult;
-  summary?: SessionSummary;
-};
+import { useSessionSummaryQuery } from '../hooks';
+import { toSessionResult } from '../mappers';
 
 export function SessionSummaryPage() {
-  const location = useLocation();
-  const state = location.state as SessionSummaryLocationState | null;
-  const result = state?.result ?? toSessionResult(state?.summary);
+  const [searchParams] = useSearchParams();
+  const sessionId = searchParams.get('sessionId');
+  const summaryQuery = useSessionSummaryQuery(sessionId);
+
+  if (!sessionId) {
+    return (
+      <Card title="Summary unavailable" action={<StatusPill label="Missing" tone="muted" />}>
+        <p className="text-sm text-slate-600">Choose a session from History to view its summary.</p>
+        <Link
+          to="/history"
+          className="mt-5 inline-flex rounded-md bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+        >
+          View History
+        </Link>
+      </Card>
+    );
+  }
+
+  if (summaryQuery.isLoading) {
+    return (
+      <Card title="Loading summary" action={<StatusPill label="Loading" tone="muted" />}>
+        <p className="text-sm text-slate-600">Getting the completed work and next target from the API.</p>
+      </Card>
+    );
+  }
+
+  if (summaryQuery.isError || !summaryQuery.data) {
+    return (
+      <ApiErrorCard
+        title="Summary unavailable"
+        message={summaryQuery.error?.message ?? 'The session summary could not be loaded.'}
+        actionHref="/history"
+        actionLabel="View History"
+      />
+    );
+  }
+
+  const result = toSessionResult(summaryQuery.data);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-700">Session summary</p>
-        <h2 className="mt-1 text-2xl font-bold text-slate-950">{result.templateName}</h2>
-        <p className="mt-1 text-sm text-slate-600">{result.completedBlock}</p>
+        <p className="section-kicker">Session summary</p>
+        <h2 className="mt-3 text-3xl font-black tracking-tight text-[#141722] sm:text-5xl">{result.templateName}</h2>
+        <p className="mt-2 text-base font-semibold text-[#3f414a]">{result.completedBlock}</p>
       </div>
 
       <NextTargetResultCard result={result.nextTarget} />
+      {result.exerciseTargets.length > 0 && (
+        <Card title="Per-exercise next targets">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {result.exerciseTargets.map((target) => (
+              <div key={target.exerciseId ?? target.exerciseName} className="rounded-2xl border border-[#cbc6cd] bg-white p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="font-bold text-slate-950">{target.exerciseName}</h3>
+                  <StatusPill label={target.classification} tone={target.classification === 'FAILED' ? 'work' : 'ready'} />
+                </div>
+                <p className="mt-3 text-2xl font-black text-[#141722]">{target.target}</p>
+                <p className="mt-2 text-sm font-semibold text-slate-700">{target.progressionLever}</p>
+                <p className="mt-2 text-sm text-slate-600">{target.explanation}</p>
+                <details className="mt-3 rounded-xl border border-[#cbc6cd] bg-[#f4f2f4] p-3">
+                  <summary className="cursor-pointer text-sm font-bold text-teal-800">Why this target?</summary>
+                  <p className="mt-2 text-sm text-slate-600">{target.whyThisTarget}</p>
+                </details>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+      {(result.benchmarkResult || result.prLabels.length > 0) && (
+        <Card title="Session marks" action={<StatusPill label="Recorded" tone="ready" />}>
+          {result.benchmarkResult && (
+            <div className="rounded-md bg-teal-50 p-3">
+              <p className="text-sm font-bold text-teal-900">Benchmark</p>
+              <p className="mt-1 text-sm text-slate-700">{result.benchmarkResult.recoveryNote}</p>
+            </div>
+          )}
+          {result.prLabels.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {result.prLabels.map((label) => (
+                <span key={label} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">
+                  {label}
+                </span>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+      <SessionComparisonCard result={result} />
+      <BlockSummaryList result={result} />
       <SessionTotalsCard result={result} />
       <SetResultList result={result} />
 
       <div className="grid gap-2 sm:grid-cols-2">
         <Link
           to="/today"
-          className="inline-flex justify-center rounded-md bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800"
+          className="primary-button"
         >
           Return to Today
         </Link>
         <Link
           to="/history"
-          className="inline-flex justify-center rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"
+          className="secondary-button"
         >
           View History
         </Link>

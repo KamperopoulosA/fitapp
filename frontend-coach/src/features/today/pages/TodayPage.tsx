@@ -1,69 +1,115 @@
 import { Link } from 'react-router-dom';
-import { mockLatestNextTarget } from '../../next-targets/api/mockNextTarget';
-import { NextTargetCard } from '../../next-targets/components/NextTargetCard';
-import { mockTemplates } from '../../templates/api/mockTemplates';
-import { TemplateCard } from '../../templates/components/TemplateCard';
 import { Card } from '../../../shared/components/Card';
 import { StatusPill } from '../../../shared/components/StatusPill';
+import { useHistorySessionsQuery } from '../../history/hooks';
+import { NextTargetCard } from '../../next-targets/components/NextTargetCard';
+import { useLatestNextTargetQuery } from '../../next-targets/hooks';
+import { TemplateCard } from '../../templates/components/TemplateCard';
+import { useStartSessionMutation, useTemplatesQuery } from '../../templates/hooks';
+import { unlockTimerAudio } from '../../active-session/utils/timerAudio';
 
 export function TodayPage() {
-  const recommendedTemplate = mockTemplates.find((template) => template.name === 'Pull A') ?? mockTemplates[0];
+  const templatesQuery = useTemplatesQuery();
+  const nextTargetQuery = useLatestNextTargetQuery();
+  const historyQuery = useHistorySessionsQuery();
+  const startSession = useStartSessionMutation();
+  const templates = templatesQuery.data ?? [];
+  const latestTarget = nextTargetQuery.data;
+  const recommendedTemplate = templates.find((template) => template.name === latestTarget?.templateName)
+    ?? templates.find((template) => template.name === 'Pull A')
+    ?? templates[0];
+  const lastSession = historyQuery.data?.[0];
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-        <Card
-          eyebrow="Today"
-          title="Run the next planned session"
-          action={<StatusPill label="Ready" tone="ready" />}
-          className="min-h-full"
-        >
-          <div className="grid gap-4 md:grid-cols-[1fr_0.8fr]">
-            <div>
-              <p className="text-sm text-slate-600">
-                Start from the recommended template, log each interval, then use the summary to produce the next exact
-                target.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-2 text-sm font-semibold text-slate-700">
-                <span className="rounded-md bg-slate-100 px-3 py-2">Template</span>
-                <span className="rounded-md bg-slate-100 px-3 py-2">Active session</span>
-                <span className="rounded-md bg-slate-100 px-3 py-2">Summary</span>
-                <span className="rounded-md bg-slate-100 px-3 py-2">Next target</span>
-                <span className="rounded-md bg-slate-100 px-3 py-2">History</span>
+    <div className="space-y-7">
+      <div>
+        <p className="section-kicker">Today</p>
+        <h2 className="mt-3 text-3xl font-black tracking-tight text-[#141722] sm:text-5xl">Coach Home</h2>
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
+        {nextTargetQuery.isLoading ? (
+          <Card title="Next target" action={<StatusPill label="Loading" tone="muted" />}>
+            <p className="text-sm text-slate-600">Loading the latest progression target.</p>
+          </Card>
+        ) : nextTargetQuery.isError || !latestTarget ? (
+          <Card title="Next target" action={<StatusPill label="Empty" tone="muted" />}>
+            <p className="text-sm text-slate-600">Complete a session to generate the first next target.</p>
+            <Link to="/templates" className="primary-button mt-4">
+              Choose Template
+            </Link>
+          </Card>
+        ) : (
+          <NextTargetCard target={nextTargetQuery.data} />
+        )}
+        <Card title="Start recommended session" action={<StatusPill label="Ready" tone="ready" />}>
+          {recommendedTemplate ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl bg-[#fff8ec] p-5">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#777984]">Recommended template</p>
+                <p className="mt-2 text-4xl font-black text-[#141722]">{recommendedTemplate.name}</p>
+                <p className="mt-3 text-sm font-semibold text-[#3f414a]">
+                  {recommendedTemplate.durationMinutes} min / {recommendedTemplate.plannedSets} sets
+                </p>
               </div>
-            </div>
-            <div className="rounded-lg border border-slate-200 bg-[#fff8ec] p-4">
-              <p className="text-sm font-semibold text-slate-600">Recommended template</p>
-              <p className="mt-1 text-2xl font-bold text-slate-950">{recommendedTemplate.name}</p>
-              <p className="mt-2 text-sm text-slate-600">
-                {recommendedTemplate.durationMinutes} minutes · {recommendedTemplate.intervalType}
-              </p>
-              <Link
-                to="/templates"
-                className="mt-4 inline-flex rounded-md bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+              <button
+                className="primary-button w-full"
+                disabled={startSession.isPending}
+                onClick={() => {
+                  void unlockTimerAudio();
+                  startSession.mutate(recommendedTemplate);
+                }}
+                type="button"
               >
-                View Templates
+                {startSession.isPending ? 'Starting...' : `Start ${recommendedTemplate.name}`}
+              </button>
+              <Link to="/templates" className="block text-center text-sm font-black uppercase tracking-[0.08em] text-[#00796d]">
+                Change template
               </Link>
             </div>
+          ) : (
+            <p className="text-sm text-slate-600">No template is available yet.</p>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+        <Card title="Last session result">
+          {lastSession ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="metric-tile">
+                <p className="text-sm text-slate-500">Template</p>
+                <p className="font-bold text-slate-950">{lastSession.templateName}</p>
+              </div>
+              <div className="rounded-xl bg-[#e7fbf8] p-4">
+                <p className="text-sm text-slate-500">Completed</p>
+                <p className="font-bold text-slate-950">{lastSession.completedResult}</p>
+              </div>
+              <div className="rounded-xl bg-[#fff8ec] p-4">
+                <p className="text-sm text-slate-500">Next</p>
+                <p className="font-bold text-slate-950">{lastSession.nextTargetText}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-600">Finish your first session to see the last result here.</p>
+          )}
+        </Card>
+        <Card title="Quick actions">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <Link className="primary-button" to="/templates">
+              Templates
+            </Link>
+            <Link className="secondary-button" to="/history">
+              History
+            </Link>
+            <Link className="secondary-button" to="/sessions/new">
+              Active Session
+            </Link>
           </div>
         </Card>
-        <NextTargetCard target={mockLatestNextTarget} />
       </div>
-      <div>
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-700">Session start</p>
-            <h2 className="mt-1 text-xl font-bold text-slate-950">Template queued for today</h2>
-          </div>
-          <Link to="/templates" className="text-sm font-semibold text-teal-800 hover:text-teal-950">
-            Change
-          </Link>
-        </div>
-        <div className="max-w-xl">
-          <TemplateCard template={recommendedTemplate} />
-        </div>
-      </div>
+
+      {recommendedTemplate && <TemplateCard template={recommendedTemplate} />}
     </div>
   );
 }
-

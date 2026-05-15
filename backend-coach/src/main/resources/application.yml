@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: backend-coach
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/density_coach}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: ${PORT:8080}
+
+density:
+  jwt:
+    secret: ${JWT_SECRET:dev-density-secret-change-me}
+  admin:
+    email: ${ADMIN_EMAIL:admin@densitycoach.local}
+    password: ${ADMIN_PASSWORD:ChangeMeAdmin123}

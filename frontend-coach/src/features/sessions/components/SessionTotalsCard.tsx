@@ -32,6 +32,17 @@ export function SessionTotalsCard({ result }: SessionTotalsCardProps) {
       <div className="rounded-md bg-[#fff8ec] p-3">
         <p className="text-sm text-slate-500">Planned target</p>
         <p className="mt-1 text-lg font-bold text-slate-950">{result.plannedTarget}</p>
+        {(result.rpe || result.jointStress || result.energy) && (
+          <p className="mt-2 text-sm font-semibold text-slate-600">
+            {[
+              result.rpe ? `RPE ${result.rpe}` : null,
+              result.jointStress ? `Joint stress ${result.jointStress}` : null,
+              result.energy ? `Energy ${result.energy}` : null,
+            ]
+              .filter(Boolean)
+              .join(' / ')}
+          </p>
+        )}
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-md bg-slate-50 p-3">

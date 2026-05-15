@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  color: #172033;
-  background: #f6f2eb;
+  color: #141722;
+  background: #fbf7f8;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -15,6 +15,8 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  font-size: 17px;
+  overflow-x: hidden;
 }
 
 button,
@@ -22,3 +24,78 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+@layer components {
+  .app-shell {
+    @apply min-h-screen overflow-x-hidden bg-[#fbf7f8] text-[#141722];
+  }
+
+  .app-container {
+    @apply mx-auto w-full min-w-0 max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .brand-lockup {
+    @apply flex items-center gap-3 text-[#141722];
+  }
+
+  .brand-mark {
+    @apply relative flex size-9 shrink-0 items-center justify-center rounded-full border border-[#cfc9d1] bg-white shadow-sm;
+  }
+
+  .brand-mark::before,
+  .brand-mark::after {
+    content: "";
+    @apply absolute h-1 w-6 rounded-full bg-[#141722];
+  }
+
+  .brand-mark::before {
+    transform: rotate(45deg);
+  }
+
+  .brand-mark::after {
+    transform: rotate(-45deg);
+  }
+
+  .section-kicker {
+    @apply text-xs font-black uppercase tracking-[0.22em] text-[#00796d];
+  }
+
+  .app-card {
+    @apply max-w-full overflow-hidden rounded-2xl border border-[#cbc6cd] bg-white p-5 shadow-[0_12px_30px_rgba(18,20,30,0.06)] sm:p-6;
+  }
+
+  .dark-card {
+    @apply rounded-2xl border border-[#0d1728] bg-[#141c2e] p-6 text-white shadow-[0_18px_42px_rgba(18,20,30,0.18)];
+  }
+
+  .metric-tile {
+    @apply rounded-xl bg-[#f4f2f4] p-4;
+  }
+
+  .primary-button {
+    @apply inline-flex min-h-14 items-center justify-center rounded-xl bg-black px-5 py-4 text-center text-sm font-black uppercase tracking-[0.08em] text-white shadow-[0_10px_20px_rgba(0,0,0,0.12)] transition hover:bg-[#141722] disabled:opacity-50;
+  }
+
+  .teal-button {
+    @apply inline-flex min-h-14 items-center justify-center rounded-xl bg-[#087f72] px-5 py-4 text-center text-sm font-black uppercase tracking-[0.08em] text-white shadow-[0_10px_20px_rgba(8,127,114,0.18)] transition hover:bg-[#066c61] disabled:opacity-50;
+  }
+
+  .secondary-button {
+    @apply inline-flex min-h-12 items-center justify-center rounded-xl border border-[#cbc6cd] bg-white px-5 py-3 text-center text-sm font-black uppercase tracking-[0.06em] text-[#30323b] transition hover:bg-[#f4f2f4] disabled:opacity-50;
+  }
+
+  .exercise-row {
+    @apply flex items-center justify-between gap-3 rounded-xl bg-[#f2eff1] px-4 py-3 text-sm;
+  }
+
+  .bottom-tabbar {
+    @apply fixed inset-x-0 bottom-0 z-40 border-t border-[#cbc6cd] bg-[#fbf7f8]/95 px-2 py-2 backdrop-blur md:hidden;
+  }
+
+  .bottom-tab {
+    @apply flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-bold text-[#4f5058];
+  }
+
+  .bottom-tab-active {
+    @apply text-[#00796d];
+  }
+}

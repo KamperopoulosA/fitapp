@@ -8,10 +8,12 @@ export const mockTemplates: WorkoutTemplate[] = [
     focus: 'Horizontal push volume',
     intervalType: 'EMOM',
     durationMinutes: 20,
+    plannedSets: 20,
+    plannedTargetText: '10x8 Ring Push-Up + 10x5 Pike Push-Up',
     timing: { workSeconds: 45, restSeconds: 15 },
     exercises: [
-      { name: 'Ring Push-Up', target: { value: 8, unit: 'reps' }, interval: 'Every minute', sets: 10 },
-      { name: 'Pike Push-Up', target: { value: 5, unit: 'reps' }, interval: 'Every minute', sets: 10 },
+      { id: '11111111-1111-1111-1111-111111111111', name: 'Ring Push-Up', target: { value: 8, unit: 'reps' }, interval: 'Every minute', sets: 10 },
+      { id: '11111111-1111-1111-1111-111111111112', name: 'Pike Push-Up', target: { value: 5, unit: 'reps' }, interval: 'Every minute', sets: 10 },
     ],
   },
   {
@@ -21,10 +23,12 @@ export const mockTemplates: WorkoutTemplate[] = [
     focus: 'Dips and shoulder strength',
     intervalType: 'Density',
     durationMinutes: 18,
+    plannedSets: 12,
+    plannedTargetText: '8x5 Dip + 4x20s Pseudo Planche Lean',
     timing: { workSeconds: 60, restSeconds: 30 },
     exercises: [
-      { name: 'Dip', target: { value: 5, unit: 'reps' }, interval: 'Every 90 seconds', sets: 8 },
-      { name: 'Pseudo Planche Lean', target: { value: 20, unit: 'seconds' }, interval: 'Hold', sets: 4 },
+      { id: '22222222-2222-2222-2222-222222222221', name: 'Weighted Dip', target: { value: 5, unit: 'reps' }, interval: 'Every 90 seconds', sets: 8, exerciseFamily: 'Dip', variationName: 'Weighted Dip', variationRank: 3, defaultLoadKg: 20, benchmarkEligible: true },
+      { id: '22222222-2222-2222-2222-222222222222', name: 'Pseudo Planche Lean', target: { value: 20, unit: 'seconds' }, interval: 'Hold', sets: 4, exerciseFamily: 'Planche Lean', variationName: 'Pseudo Planche Lean', variationRank: 2 },
     ],
   },
   {
@@ -34,10 +38,12 @@ export const mockTemplates: WorkoutTemplate[] = [
     focus: 'Pull-up density',
     intervalType: 'EMOM',
     durationMinutes: 20,
+    plannedSets: 20,
+    plannedTargetText: '10x4 Pull-Up + 10x8 Ring Row',
     timing: { workSeconds: 45, restSeconds: 15 },
     exercises: [
-      { name: 'Pull-Up', target: { value: 4, unit: 'reps' }, interval: 'Every minute', sets: 10 },
-      { name: 'Ring Row', target: { value: 8, unit: 'reps' }, interval: 'Every minute', sets: 10 },
+      { id: '33333333-3333-3333-3333-333333333331', name: 'Pull-Up', target: { value: 4, unit: 'reps' }, interval: 'Every minute', sets: 10 },
+      { id: '33333333-3333-3333-3333-333333333332', name: 'Ring Row', target: { value: 8, unit: 'reps' }, interval: 'Every minute', sets: 10 },
     ],
   },
   {
@@ -47,10 +53,12 @@ export const mockTemplates: WorkoutTemplate[] = [
     focus: 'Chin-up strength and scap control',
     intervalType: 'Density',
     durationMinutes: 16,
+    plannedSets: 14,
+    plannedTargetText: '8x5 Chin-Up + 6x6 Scap Pull',
     timing: { workSeconds: 60, restSeconds: 30 },
     exercises: [
-      { name: 'Chin-Up', target: { value: 5, unit: 'reps' }, interval: 'Every 90 seconds', sets: 8 },
-      { name: 'Scap Pull', target: { value: 6, unit: 'reps' }, interval: 'Every minute', sets: 6 },
+      { id: '44444444-4444-4444-4444-444444444441', name: 'Chin-Up', target: { value: 5, unit: 'reps' }, interval: 'Every 90 seconds', sets: 8 },
+      { id: '44444444-4444-4444-4444-444444444442', name: 'Scap Pull', target: { value: 6, unit: 'reps' }, interval: 'Every minute', sets: 6 },
     ],
   },
   {
@@ -60,10 +68,12 @@ export const mockTemplates: WorkoutTemplate[] = [
     focus: 'Single-leg strength and hamstrings',
     intervalType: 'EMOM',
     durationMinutes: 24,
+    plannedSets: 18,
+    plannedTargetText: '12x8 Split Squat + 6x3 Nordic Curl Negative',
     timing: { workSeconds: 45, restSeconds: 15 },
     exercises: [
-      { name: 'Split Squat', target: { value: 8, unit: 'reps' }, interval: 'Every minute', sets: 12 },
-      { name: 'Nordic Curl Negative', target: { value: 3, unit: 'reps' }, interval: 'Every 2 minutes', sets: 6 },
+      { id: '55555555-5555-5555-5555-555555555551', name: 'Split Squat', target: { value: 8, unit: 'reps' }, interval: 'Every minute', sets: 12 },
+      { id: '55555555-5555-5555-5555-555555555552', name: 'Nordic Curl Negative', target: { value: 3, unit: 'reps' }, interval: 'Every 2 minutes', sets: 6 },
     ],
   },
 ];

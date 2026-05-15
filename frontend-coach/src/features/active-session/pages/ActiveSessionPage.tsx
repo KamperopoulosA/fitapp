@@ -1,31 +1,101 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ApiErrorCard } from '../../../shared/components/ApiErrorCard';
 import { Card } from '../../../shared/components/Card';
+import type { EnergyLevelDto, JointStressDto } from '../../../shared/api/dtos';
 import { StatusPill } from '../../../shared/components/StatusPill';
-import { mockTemplates } from '../../templates/api/mockTemplates';
+import {
+  createClientRequestId,
+  NetworkError,
+  queueOfflineEvent,
+} from '../../../shared/offline/workoutQueue';
+import {
+  appendOfflineSetLog,
+  completeOfflineSession,
+  getOfflineSession,
+  getOfflineTemplate,
+} from '../../../shared/offline/offlineSessions';
+import { useTemplateQuery } from '../../templates/hooks';
+import { toWorkoutTemplate } from '../../templates/api/templatesApi';
 import { ActiveTimerDisplay } from '../components/ActiveTimerDisplay';
 import { SetLogger } from '../components/SetLogger';
 import { SessionProgress } from '../components/SessionProgress';
-import type { SetLog, SetStatus, TimerPhase } from '../types';
-import { buildPlannedSets, createSessionSummary, createSetLog } from '../utils/sessionPlan';
+import { buildWorkoutSuggestion } from '../components/WorkoutSuggestionCard';
+import {
+  useActiveSessionQuery,
+  useCompleteSessionMutation,
+  useLogSetMutation,
+  useSessionQuery,
+  useUpdateSetLogMutation,
+} from '../hooks';
+import { toPlannedSet, toSetLog } from '../mappers';
+import type { PlannedSet, SetLog, SetStatus, TimerPhase } from '../types';
+import { unlockTimerAudio } from '../utils/timerAudio';
+
+const SOUND_PREFERENCE_KEY = 'densityCoach.timer.soundEnabled';
+
+function restoreSoundPreference() {
+  return localStorage.getItem(SOUND_PREFERENCE_KEY) !== 'false';
+}
 
 export function ActiveSessionPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const templateId = searchParams.get('templateId');
-  const template = useMemo(() => mockTemplates.find((item) => item.id === templateId), [templateId]);
-  const plannedSets = useMemo(() => (template ? buildPlannedSets(template) : []), [template]);
+  const sessionId = searchParams.get('sessionId');
+  const sessionQuery = useSessionQuery(sessionId);
+  const activeSessionQuery = useActiveSessionQuery(!sessionId);
+  const offlineSession = getOfflineSession(sessionId);
+  const session = sessionQuery.data ?? activeSessionQuery.data ?? offlineSession;
+  const templateQuery = useTemplateQuery(session?.templateId ?? null);
+  const offlineTemplate = getOfflineTemplate(session?.templateId ?? null);
+  const template = templateQuery.data ?? (offlineTemplate ? toWorkoutTemplate(offlineTemplate) : undefined);
+  const plannedSets = useMemo(() => session?.plannedSets.map(toPlannedSet) ?? [], [session]);
+  const logs = useMemo(() => session?.setLogs.map(toSetLog) ?? [], [session]);
   const [currentSetIndex, setCurrentSetIndex] = useState(0);
   const [phase, setPhase] = useState<TimerPhase>('WORK');
-  const [completedValue, setCompletedValue] = useState(plannedSets[0]?.target.value ?? 0);
-  const [logs, setLogs] = useState<SetLog[]>([]);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isSoundEnabled, setIsSoundEnabled] = useState(restoreSoundPreference);
+  const [completedValue, setCompletedValue] = useState(String(plannedSets[0]?.target.value ?? 0));
+  const [completedValueError, setCompletedValueError] = useState('');
+  const [loadKg, setLoadKg] = useState<number | undefined>(plannedSets[0]?.defaultLoadKg);
+  const [variationName, setVariationName] = useState(plannedSets[0]?.variationName ?? '');
+  const [usedBodyweightFallback, setUsedBodyweightFallback] = useState(false);
+  const [rpe, setRpe] = useState('7');
+  const [rpeError, setRpeError] = useState('');
+  const [jointStress, setJointStress] = useState<JointStressDto>('NONE');
+  const [energy, setEnergy] = useState<EnergyLevelDto>('NORMAL');
+  const [offlineLogs, setOfflineLogs] = useState(() => restoreOfflineLogs(sessionId));
+  const [offlineMessage, setOfflineMessage] = useState('');
+  const visibleLogs = useMemo(() => mergeLogs(logs, offlineLogs), [logs, offlineLogs]);
   const currentSet = plannedSets[currentSetIndex];
-  const isFinished = logs.length >= plannedSets.length && plannedSets.length > 0;
-  const completedCount = logs.filter((log) => log.status === 'COMPLETED').length;
-  const failedCount = logs.filter((log) => log.status === 'FAILED').length;
-  const skippedCount = logs.filter((log) => log.status === 'SKIPPED').length;
-  const latestLog = logs.at(-1);
-  const isEditingLoggedSet = phase === 'REST' && latestLog?.plannedSetId === currentSet?.id;
+  const nextSet = plannedSets[currentSetIndex + 1];
+  const isFinished = visibleLogs.length >= plannedSets.length && plannedSets.length > 0;
+  const completedCount = visibleLogs.filter((log) => log.status === 'COMPLETED').length;
+  const failedCount = visibleLogs.filter((log) => log.status === 'FAILED').length;
+  const skippedCount = visibleLogs.filter((log) => log.status === 'SKIPPED').length;
+  const currentSetLog = visibleLogs.find((log) => log.plannedSetId === currentSet?.id);
+  const workoutSuggestion = currentSet ? buildWorkoutSuggestion(currentSet, plannedSets, visibleLogs) : null;
+  const logSet = useLogSetMutation(session?.id ?? '');
+  const updateSetLog = useUpdateSetLogMutation(session?.id ?? '');
+  const completeSession = useCompleteSessionMutation(session?.id ?? '');
+
+  useEffect(() => {
+    if (currentSet) {
+      setCompletedValue(String(currentSetLog?.completedValue ?? currentSet.target.value));
+      setCompletedValueError('');
+      setLoadKg(currentSetLog?.loadKg ?? currentSet.defaultLoadKg);
+      setVariationName(currentSetLog?.variationName ?? currentSet.variationName);
+      setUsedBodyweightFallback(currentSetLog?.usedBodyweightFallback ?? false);
+    }
+  }, [currentSet, currentSetLog]);
+
+  useEffect(() => {
+    setIsPaused(false);
+  }, [currentSet?.id, phase]);
+
+  useEffect(() => {
+    setOfflineLogs(restoreOfflineLogs(session?.id ?? sessionId));
+  }, [session?.id, sessionId]);
 
   const moveToNextSet = useCallback(() => {
     if (currentSetIndex >= plannedSets.length - 1) {
@@ -34,25 +104,35 @@ export function ActiveSessionPage() {
 
     const nextSet = plannedSets[currentSetIndex + 1];
     setCurrentSetIndex((index) => index + 1);
-    setCompletedValue(nextSet.target.value);
+    setCompletedValue(String(nextSet.target.value));
+    setCompletedValueError('');
+    setLoadKg(nextSet.defaultLoadKg);
+    setVariationName(nextSet.variationName);
+    setUsedBodyweightFallback(false);
     setPhase('WORK');
+    setIsPaused(false);
   }, [currentSetIndex, plannedSets]);
 
-  if (!template) {
+  if (!offlineSession && (sessionQuery.isLoading || activeSessionQuery.isLoading || templateQuery.isLoading)) {
     return (
-      <Card title="Template not found" action={<StatusPill label="Error" tone="work" />}>
-        <p className="text-sm text-slate-600">Choose a template before starting a session.</p>
-        <Link
-          to="/templates"
-          className="mt-5 inline-flex rounded-md bg-slate-950 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
-        >
-          Back to Templates
-        </Link>
+      <Card title="Loading active session" action={<StatusPill label="Loading" tone="muted" />}>
+        <p className="text-sm text-slate-600">Restoring the planned sets and timer.</p>
       </Card>
     );
   }
 
-  if (!currentSet) {
+  if (!offlineSession && (sessionQuery.isError || activeSessionQuery.isError || templateQuery.isError)) {
+    return (
+      <ApiErrorCard
+        title="Session unavailable"
+        message="Choose a template before starting a session."
+        actionHref="/templates"
+        actionLabel="Back to Templates"
+      />
+    );
+  }
+
+  if (!session || !template || !currentSet) {
     return (
       <Card title="No planned sets" action={<StatusPill label="Empty" tone="muted" />}>
         <p className="text-sm text-slate-600">This template has no planned sets.</p>
@@ -66,54 +146,154 @@ export function ActiveSessionPage() {
     );
   }
 
-  const saveSet = (status: SetStatus) => {
+  const saveSet = async (status: SetStatus) => {
+    if (isSoundEnabled) {
+      void unlockTimerAudio();
+    }
+
+    const parsedCompletedValue = parseIntegerInput(completedValue);
+
+    if (parsedCompletedValue === undefined || parsedCompletedValue < 0) {
+      setCompletedValueError(`Enter completed ${currentSet.target.unit} as 0 or more.`);
+      return;
+    }
+
+    setCompletedValueError('');
+
     const normalizedStatus =
-      status === 'COMPLETED' && completedValue < currentSet.target.value ? 'FAILED' : status;
-    const nextLog = createSetLog(currentSet, Math.max(completedValue, 0), normalizedStatus);
+      status === 'COMPLETED' && parsedCompletedValue < currentSet.target.value ? 'FAILED' : status;
+    const completedReps = parsedCompletedValue;
+    const clientRequestId = createClientRequestId(currentSetLog?.id ? 'offline-update-set' : 'offline-log-set');
 
-    if (isEditingLoggedSet) {
-      setLogs((currentLogs) =>
-        currentLogs.map((log) => (log.plannedSetId === currentSet.id ? nextLog : log)),
-      );
+    const body = {
+      blockId: currentSet.blockId,
+      setNumber: currentSet.exerciseSetNumber,
+      completedReps,
+      status: normalizedStatus,
+      loadKg,
+      variationName,
+      usedBodyweightFallback,
+      clientRequestId,
+    };
+
+    if (isLocalSession(session.id)) {
+      setOfflineLogs(queueOfflineSet(session.id, body, currentSet, completedReps, normalizedStatus, loadKg, variationName, usedBodyweightFallback));
+      setOfflineMessage('Set saved on device. It will sync when your connection returns.');
+      setPhase('REST');
+      setIsPaused(false);
       return;
     }
 
-    const nextLogs = [...logs, nextLog];
-    setLogs(nextLogs);
+    try {
+      if (currentSetLog?.id) {
+        await updateSetLog.mutateAsync({
+          setLogId: currentSetLog.id,
+          completedReps,
+          status: normalizedStatus,
+          loadKg,
+          variationName,
+          usedBodyweightFallback,
+          clientRequestId,
+        });
+        setPhase('REST');
+        setIsPaused(false);
+        return;
+      }
 
-    if (currentSetIndex >= plannedSets.length - 1) {
-      const summary = createSessionSummary(template, plannedSets, nextLogs);
-      navigate('/sessions/summary', { state: { summary } });
-      return;
+      await logSet.mutateAsync(body);
+      setPhase('REST');
+      setIsPaused(false);
+    } catch (error) {
+      if (!(error instanceof NetworkError) || !session?.id) {
+        throw error;
+      }
+
+      setOfflineLogs(queueOfflineSet(
+        session.id,
+        body,
+        currentSet,
+        completedReps,
+        normalizedStatus,
+        loadKg,
+        variationName,
+        usedBodyweightFallback,
+        currentSetLog?.id ? 'PATCH' : 'POST',
+        currentSetLog?.id ? `/api/v1/sessions/${session.id}/sets/${currentSetLog.id}` : undefined,
+      ));
+      setOfflineMessage('Set saved on device. It will sync when your connection returns.');
+      setPhase('REST');
+      setIsPaused(false);
     }
-
-    setPhase('REST');
   };
 
-  const finishSession = () => {
-    const summary = createSessionSummary(template, plannedSets, logs);
-    navigate('/sessions/summary', { state: { summary } });
+  const finishSession = async () => {
+    const parsedRpe = parseIntegerInput(rpe);
+
+    if (parsedRpe === undefined || parsedRpe < 1 || parsedRpe > 10) {
+      setRpeError('Enter RPE from 1 to 10.');
+      return;
+    }
+
+    setRpeError('');
+
+    const body = { rpe: parsedRpe, jointStress, energy, clientRequestId: createClientRequestId('offline-complete-session') };
+
+    if (isLocalSession(session.id)) {
+      queueOfflineEvent({
+        id: body.clientRequestId,
+        method: 'POST',
+        path: `/api/v1/sessions/${session.id}/complete`,
+        body,
+        localSessionId: session.id,
+      });
+      completeOfflineSession(session.id);
+      setOfflineMessage('Finish saved on device. Summary will be available after sync.');
+      navigate(`/sessions/summary?sessionId=${session.id}`);
+      return;
+    }
+
+    try {
+      await completeSession.mutateAsync(body);
+      navigate(`/sessions/summary?sessionId=${session.id}`);
+    } catch (error) {
+      if (!(error instanceof NetworkError)) {
+        throw error;
+      }
+      queueOfflineEvent({
+        id: body.clientRequestId,
+        method: 'POST',
+        path: `/api/v1/sessions/${session.id}/complete`,
+        body,
+      });
+      setOfflineMessage('Finish saved on device. Summary will be available after sync.');
+    }
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-700">Active session</p>
-          <h2 className="mt-1 text-2xl font-bold text-slate-950">{template.name}</h2>
-          <p className="mt-1 text-sm text-slate-600">{template.focus}</p>
+          <p className="section-kicker">Active session</p>
+          <h2 className="mt-2 text-3xl font-black tracking-tight text-[#141722]">{template.name}</h2>
+          <p className="mt-2 text-sm font-semibold leading-6 text-[#3f414a]">{template.focus}</p>
         </div>
         <StatusPill label={phase} tone={phase === 'WORK' ? 'work' : 'ready'} />
       </div>
 
       <ActiveTimerDisplay
         currentSet={currentSet}
+        nextSet={nextSet}
         currentSetIndex={currentSetIndex}
         totalSets={plannedSets.length}
         phase={phase}
         workSeconds={template.timing.workSeconds}
         restSeconds={template.timing.restSeconds}
         isFinished={isFinished}
+        isPaused={isPaused}
+        isSoundEnabled={isSoundEnabled}
+        onSoundEnabledChange={setIsSoundEnabled}
+        onTogglePaused={() => setIsPaused((paused) => !paused)}
+        onSkipRest={moveToNextSet}
         onRestComplete={moveToNextSet}
       />
 
@@ -121,35 +301,196 @@ export function ActiveSessionPage() {
         currentSet={currentSet}
         intervalType={template.intervalType}
         completedValue={completedValue}
+        completedValueError={completedValueError}
+        suggestion={workoutSuggestion}
+        loadKg={loadKg}
+        variationName={variationName}
+        usedBodyweightFallback={usedBodyweightFallback}
         onCompletedValueChange={setCompletedValue}
+        onLoadKgChange={setLoadKg}
+        onVariationNameChange={setVariationName}
+        onUsedBodyweightFallbackChange={setUsedBodyweightFallback}
         onSaveSet={saveSet}
       />
 
-      {phase === 'REST' && currentSetIndex < plannedSets.length - 1 && (
-        <button
-          className="w-full rounded-md bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800"
-          type="button"
-          onClick={moveToNextSet}
-        >
-          Next Set
-        </button>
+      {offlineMessage && (
+        <p className="rounded-xl bg-[#fff1d8] px-4 py-3 text-sm font-bold text-[#8a5200]">
+          {offlineMessage}
+        </p>
+      )}
+
+      {(logSet.isError || updateSetLog.isError || completeSession.isError) && !offlineMessage && (
+        <p className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+          {logSet.error?.message ?? updateSetLog.error?.message ?? completeSession.error?.message}
+        </p>
       )}
 
       <SessionProgress
-        loggedCount={logs.length}
+        loggedCount={visibleLogs.length}
         totalSets={plannedSets.length}
         completedCount={completedCount}
         failedCount={failedCount}
         skippedCount={skippedCount}
       />
 
+      <Card title="Finish inputs" action={<StatusPill label="Progression" tone="review" />}>
+        <label className="block text-sm font-semibold text-slate-700" htmlFor="session-rpe">
+          RPE
+        </label>
+        <input
+          id="session-rpe"
+          className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-lg font-bold"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          type="text"
+          value={rpe}
+          onChange={(event) => setRpe(event.target.value)}
+        />
+        {rpeError && <p className="mt-2 text-sm font-bold text-rose-700">{rpeError}</p>}
+        <div className="mt-4">
+          <p className="text-sm font-semibold text-slate-700">Joint stress</p>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {(['NONE', 'MILD', 'HIGH'] as const).map((value) => (
+              <button
+                key={value}
+                className={`rounded-md px-3 py-2 text-sm font-bold ring-1 ${
+                  jointStress === value
+                    ? 'bg-slate-950 text-white ring-slate-950'
+                    : 'bg-white text-slate-700 ring-slate-300'
+                }`}
+                type="button"
+                onClick={() => setJointStress(value)}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mt-4">
+          <p className="text-sm font-semibold text-slate-700">Energy</p>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {(['LOW', 'NORMAL', 'HIGH'] as const).map((value) => (
+              <button
+                key={value}
+                className={`rounded-md px-3 py-2 text-sm font-bold ring-1 ${
+                  energy === value
+                    ? 'bg-slate-950 text-white ring-slate-950'
+                    : 'bg-white text-slate-700 ring-slate-300'
+                }`}
+                type="button"
+                onClick={() => setEnergy(value)}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </div>
+      </Card>
+
       <button
-        className="w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"
+        className="secondary-button w-full"
         type="button"
         onClick={finishSession}
+        disabled={completeSession.isPending}
       >
-        Finish Session
+        {completeSession.isPending ? 'Finishing...' : 'Finish Session'}
       </button>
     </div>
   );
+}
+
+function queueOfflineSet(
+  sessionId: string,
+  body: {
+    blockId: string;
+    setNumber: number;
+    completedReps: number;
+    status: SetStatus;
+    loadKg?: number;
+    variationName?: string;
+    usedBodyweightFallback: boolean;
+    clientRequestId: string;
+  },
+  currentSet: PlannedSet,
+  completedReps: number,
+  normalizedStatus: SetStatus,
+  loadKg: number | undefined,
+  variationName: string,
+  usedBodyweightFallback: boolean,
+  method: 'POST' | 'PATCH' = 'POST',
+  path = `/api/v1/sessions/${sessionId}/sets`,
+): SetLog[] {
+  queueOfflineEvent({
+    id: body.clientRequestId,
+    method,
+    path,
+    body,
+    localSessionId: sessionId,
+  });
+  const offlineLog = {
+    id: body.clientRequestId,
+    plannedSetId: currentSet.id,
+    blockId: currentSet.blockId,
+    exerciseName: currentSet.exerciseName,
+    setNumber: currentSet.exerciseSetNumber,
+    plannedValue: currentSet.target.value,
+    plannedUnit: currentSet.target.unit,
+    completedValue: completedReps,
+    status: normalizedStatus,
+    loadKg,
+    variationName,
+    usedBodyweightFallback,
+  };
+  appendOfflineSetLog(sessionId, {
+    ...offlineLog,
+    completedReps,
+    plannedUnit: currentSet.target.unit === 'seconds' ? 'SECONDS' : 'REPS',
+    loggedAt: new Date().toISOString(),
+  });
+  const nextLogs = mergeLogs(restoreOfflineLogs(sessionId), [offlineLog]);
+  persistOfflineLogs(sessionId, nextLogs);
+  window.dispatchEvent(new Event('density-offline-queue-changed'));
+  return nextLogs;
+}
+
+function isLocalSession(sessionId: string) {
+  return sessionId.startsWith('local-');
+}
+
+function restoreOfflineLogs(sessionId: string | null): SetLog[] {
+  if (!sessionId) {
+    return [];
+  }
+
+  try {
+    return JSON.parse(localStorage.getItem(offlineLogsKey(sessionId)) ?? '[]') as SetLog[];
+  } catch {
+    return [];
+  }
+}
+
+function persistOfflineLogs(sessionId: string, logs: SetLog[]) {
+  localStorage.setItem(offlineLogsKey(sessionId), JSON.stringify(logs));
+}
+
+function offlineLogsKey(sessionId: string) {
+  return `densityCoach.activeSession.${sessionId}.offlineLogs`;
+}
+
+function mergeLogs(primaryLogs: SetLog[], secondaryLogs: SetLog[]) {
+  const merged = new Map<string, SetLog>();
+  for (const log of [...primaryLogs, ...secondaryLogs]) {
+    merged.set(`${log.blockId}:${log.setNumber}`, log);
+  }
+  return [...merged.values()];
+}
+
+function parseIntegerInput(value: string) {
+  const trimmed = value.trim();
+
+  if (!/^\d+$/.test(trimmed)) {
+    return undefined;
+  }
+
+  return Number(trimmed);
 }

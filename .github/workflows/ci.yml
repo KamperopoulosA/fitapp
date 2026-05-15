@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run backend tests
+        working-directory: backend-coach
+        run: |
+          chmod +x ./mvnw
+          ./mvnw test
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend-coach/package-lock.json
+      - name: Install dependencies
+        working-directory: frontend-coach
+        run: npm ci
+      - name: Typecheck
+        working-directory: frontend-coach
+        run: npm run typecheck
+      - name: Build
+        working-directory: frontend-coach
+        run: npm run build
+
+  android:
+    name: Android debug build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend-coach/package-lock.json
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install dependencies
+        working-directory: frontend-coach
+        run: npm ci
+      - name: Sync Android project
+        working-directory: frontend-coach
+        run: npm run android:sync
+      - name: Build Android debug APK
+        working-directory: frontend-coach/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug

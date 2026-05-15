@@ -1,6 +1,7 @@
 export type TemplateCategory = 'Push' | 'Pull' | 'Legs';
 
 export type TemplateExercise = {
+  id: string;
   name: string;
   target: {
     value: number;
@@ -8,6 +9,11 @@ export type TemplateExercise = {
   };
   interval: string;
   sets: number;
+  exerciseFamily?: string;
+  variationName?: string;
+  variationRank?: number;
+  defaultLoadKg?: number;
+  benchmarkEligible?: boolean;
 };
 
 export type WorkoutTemplate = {
@@ -17,6 +23,10 @@ export type WorkoutTemplate = {
   focus: string;
   intervalType: 'EMOM' | 'Density';
   durationMinutes: number;
+  plannedSets: number;
+  plannedTargetText: string;
+  customTemplate?: boolean;
+  progressionMode?: 'VOLUME_FIRST' | 'REPS_FIRST' | 'LOAD_FIRST' | 'DENSITY_FIRST' | 'MAINTENANCE';
   timing: {
     workSeconds: number;
     restSeconds: number;

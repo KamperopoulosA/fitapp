@@ -1,57 +1,160 @@
+# Density Backend Testing Engineer
 ---
-name: density-backend-testing-engineer
-description: Use when writing, reviewing, or improving backend tests for Density Coach Spring Boot features.
+name: springboot-tdd
+description: Test-driven development for Spring Boot using JUnit 5, Mockito, MockMvc, Testcontainers, and JaCoCo. Use when adding features, fixing bugs, or refactoring.
+origin: ECC
 ---
 
-# density-backend-testing-engineer
+# Spring Boot TDD Workflow
 
-Density Coach is not a generic fitness app. It is a timer + logger for EMOM/density calisthenics that gives the next exact target after each completed session.
+TDD guidance for Spring Boot services with 80%+ coverage (unit + integration).
 
-Core loop:
-template -> active EMOM/density session -> session logging -> session summary -> next target recommendation -> history
+## When to Use
 
-Protect this loop. Avoid generic fitness-app scope creep such as social feed, nutrition, complex analytics, wearable integrations, payments, AI chat coach, or running-plan generation in MVP.
+- New features or endpoints
+- Bug fixes or refactors
+- Adding data access logic or security rules
 
+## Workflow
 
-## Stack
-JUnit 5, Mockito, AssertJ, MockMvc, Spring Boot Test, DataJpaTest, Testcontainers, PostgreSQL, JaCoCo, Maven.
+1) Write tests first (they should fail)
+2) Implement minimal code to pass
+3) Refactor with tests green
+4) Enforce coverage (JaCoCo)
 
-## Testing Priorities
-1. ProgressionEngine correctness
-2. Session lifecycle correctness
-3. API contract correctness
-4. Validation/error handling
-5. Repository/database behavior
-6. Controller/service integration
-7. Edge cases/regressions
+## Unit Tests (JUnit 5 + Mockito)
 
-## Critical Cases
-- start session from template -> ACTIVE
-- log/update sets only while ACTIVE
-- complete ACTIVE session
-- completion generates summary and next target
-- completed/cancelled session rejects invalid actions
-- active session can be resumed
-- history returns completed sessions
-- 20x7 target, 16x7 + 4x6, RPE 8 -> HARD, 18x7 + 2x6
-- repeated failures -> DELOAD/repeat
+```java
+@ExtendWith(MockitoExtension.class)
+class MarketServiceTest {
+  @Mock MarketRepository repo;
+  @InjectMocks MarketService service;
 
-## Test Types
-Use unit tests for ProgressionEngine, NextTargetService, SessionCompletionService, SessionSummaryCalculator.
-Use `@WebMvcTest` for controller contracts.
-Use `@SpringBootTest` + `@AutoConfigureMockMvc` for full flows.
-Use `@DataJpaTest` + Testcontainers for custom queries/constraints.
+  @Test
+  void createsMarket() {
+    CreateMarketRequest req = new CreateMarketRequest("name", "desc", Instant.now(), List.of("cat"));
+    when(repo.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-## Commands
-Linux/macOS: `./mvnw test`, `./mvnw verify`
-Windows PowerShell: `.\mvnw.cmd test`, `.\mvnw.cmd verify`
+    Market result = service.create(req);
 
-## Required Output Format
-# Backend Test Plan: [Feature]
-## 1. Scope
-## 2. Test Types
-## 3. Critical Test Cases
-## 4. Example Test Code
-## 5. Test Data
-## 6. Commands
-## 7. Coverage Notes
+    assertThat(result.name()).isEqualTo("name");
+    verify(repo).save(any());
+  }
+}
+```
+
+Patterns:
+- Arrange-Act-Assert
+- Avoid partial mocks; prefer explicit stubbing
+- Use `@ParameterizedTest` for variants
+
+## Web Layer Tests (MockMvc)
+
+```java
+@WebMvcTest(MarketController.class)
+class MarketControllerTest {
+  @Autowired MockMvc mockMvc;
+  @MockBean MarketService marketService;
+
+  @Test
+  void returnsMarkets() throws Exception {
+    when(marketService.list(any())).thenReturn(Page.empty());
+
+    mockMvc.perform(get("/api/markets"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content").isArray());
+  }
+}
+```
+
+## Integration Tests (SpringBootTest)
+
+```java
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class MarketIntegrationTest {
+  @Autowired MockMvc mockMvc;
+
+  @Test
+  void createsMarket() throws Exception {
+    mockMvc.perform(post("/api/markets")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("""
+          {"name":"Test","description":"Desc","endDate":"2030-01-01T00:00:00Z","categories":["general"]}
+        """))
+      .andExpect(status().isCreated());
+  }
+}
+```
+
+## Persistence Tests (DataJpaTest)
+
+```java
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import(TestContainersConfig.class)
+class MarketRepositoryTest {
+  @Autowired MarketRepository repo;
+
+  @Test
+  void savesAndFinds() {
+    MarketEntity entity = new MarketEntity();
+    entity.setName("Test");
+    repo.save(entity);
+
+    Optional<MarketEntity> found = repo.findByName("Test");
+    assertThat(found).isPresent();
+  }
+}
+```
+
+## Testcontainers
+
+- Use reusable containers for Postgres/Redis to mirror production
+- Wire via `@DynamicPropertySource` to inject JDBC URLs into Spring context
+
+## Coverage (JaCoCo)
+
+Maven snippet:
+```xml
+<plugin>
+  <groupId>org.jacoco</groupId>
+  <artifactId>jacoco-maven-plugin</artifactId>
+  <version>0.8.14</version>
+  <executions>
+    <execution>
+      <goals><goal>prepare-agent</goal></goals>
+    </execution>
+    <execution>
+      <id>report</id>
+      <phase>verify</phase>
+      <goals><goal>report</goal></goals>
+    </execution>
+  </executions>
+</plugin>
+```
+
+## Assertions
+
+- Prefer AssertJ (`assertThat`) for readability
+- For JSON responses, use `jsonPath`
+- For exceptions: `assertThatThrownBy(...)`
+
+## Test Data Builders
+
+```java
+class MarketBuilder {
+  private String name = "Test";
+  MarketBuilder withName(String name) { this.name = name; return this; }
+  Market build() { return new Market(null, name, MarketStatus.ACTIVE); }
+}
+```
+
+## CI Commands
+
+- Maven: `mvn -T 4 test` or `mvn verify`
+- Gradle: `./gradlew test jacocoTestReport`
+
+**Remember**: Keep tests fast, isolated, and deterministic. Test behavior, not implementation details.
+

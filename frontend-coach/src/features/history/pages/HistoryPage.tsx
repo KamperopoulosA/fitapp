@@ -1,64 +1,99 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { mockHistorySessions } from '../api/mockHistorySessions';
+import { ApiErrorCard } from '../../../shared/components/ApiErrorCard';
+import { Card } from '../../../shared/components/Card';
+import { StatusPill } from '../../../shared/components/StatusPill';
 import { HistoryEmptyState } from '../components/HistoryEmptyState';
 import { HistoryFilter } from '../components/HistoryFilter';
 import { HistorySessionCard } from '../components/HistorySessionCard';
+import { useExerciseTrendQuery, useHistorySessionsQuery } from '../hooks';
 
 const allFilter = 'All';
 
 export function HistoryPage() {
   const [filter, setFilter] = useState(allFilter);
+  const historyQuery = useHistorySessionsQuery();
+  const sessions = historyQuery.data ?? [];
+  const trendQuery = useExerciseTrendQuery(sessions[0]?.mainExerciseId);
   const filterOptions = useMemo(
     () => [
       allFilter,
       ...Array.from(
-        new Set(mockHistorySessions.flatMap((session) => [session.templateName, session.mainExercise])),
+        new Set(sessions.map((session) => session.templateName)),
       ),
     ],
-    [],
+    [sessions],
   );
   const visibleSessions =
     filter === allFilter
-      ? mockHistorySessions
-      : mockHistorySessions.filter((session) => session.templateName === filter || session.mainExercise === filter);
+      ? sessions
+      : sessions.filter((session) => session.templateName === filter);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <div>
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-teal-700">History</p>
-        <h2 className="mt-1 text-2xl font-bold text-slate-950">Previous density sessions</h2>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600">
+        <p className="section-kicker">History</p>
+        <h2 className="mt-3 text-3xl font-black tracking-tight text-[#141722] sm:text-5xl">Previous density sessions</h2>
+        <p className="mt-3 max-w-2xl text-base font-medium leading-7 text-[#3f414a]">
           See what you did before, the target it produced, and what to do next.
         </p>
       </div>
 
-      {mockHistorySessions.length > 0 && (
-        <HistoryFilter options={filterOptions} value={filter} onChange={setFilter} />
-      )}
+      {historyQuery.isLoading ? (
+        <Card title="Loading history" action={<StatusPill label="Loading" tone="muted" />}>
+          <p className="text-sm text-slate-600">Getting previous sessions from the API.</p>
+        </Card>
+      ) : historyQuery.isError ? (
+        <ApiErrorCard title="History unavailable" message={historyQuery.error.message} actionHref="/today" />
+      ) : sessions.length > 0 ? (
+        <div className="space-y-4">
+          {trendQuery.data && (
+            <Card title="Exercise Progress" action={<StatusPill label={trendQuery.data.trendText} tone="review" />}>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div className="metric-tile">
+                  <p className="text-sm text-slate-500">{trendQuery.data.exerciseName}</p>
+                  <p className="text-2xl font-black text-slate-950">{trendQuery.data.currentTotalReps}</p>
+                </div>
+                <div className="rounded-xl bg-[#e7fbf8] p-4">
+                  <p className="text-sm text-slate-500">Previous</p>
+                  <p className="text-2xl font-black text-slate-950">{trendQuery.data.previousTotalReps}</p>
+                </div>
+                <div className="rounded-xl bg-[#fff8ec] p-4">
+                  <p className="text-sm text-slate-500">Target complete</p>
+                  <p className="text-2xl font-black text-slate-950">{trendQuery.data.completedTargetPercent}%</p>
+                </div>
+                <Link className="primary-button" to={`/history/exercises/${trendQuery.data.exerciseId}`}>
+                  Open Timeline
+                </Link>
+              </div>
+            </Card>
+          )}
+          <HistoryFilter options={filterOptions} value={filter} onChange={setFilter} />
+        </div>
+      ) : null}
 
-      {mockHistorySessions.length === 0 ? (
+      {!historyQuery.isLoading && !historyQuery.isError && sessions.length === 0 ? (
         <HistoryEmptyState />
-      ) : visibleSessions.length === 0 ? (
+      ) : !historyQuery.isLoading && !historyQuery.isError && visibleSessions.length === 0 ? (
         <HistoryEmptyState isFiltered onClearFilter={() => setFilter(allFilter)} />
-      ) : (
+      ) : !historyQuery.isLoading && !historyQuery.isError ? (
         <div className="space-y-3">
           {visibleSessions.map((session) => (
             <HistorySessionCard key={session.id} session={session} />
           ))}
         </div>
-      )}
+      ) : null}
 
       <div className="grid gap-2 sm:grid-cols-2">
         <Link
           to="/today"
-          className="inline-flex justify-center rounded-md bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800"
+          className="primary-button"
         >
           Return to Today
         </Link>
         <Link
           to="/templates"
-          className="inline-flex justify-center rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"
+          className="secondary-button"
         >
           Choose Template
         </Link>
@@ -66,4 +101,3 @@ export function HistoryPage() {
     </div>
   );
 }
-

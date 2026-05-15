@@ -1,0 +1,20 @@
+services:
+  density-coach-postgres:
+    image: postgres:16-alpine
+    container_name: density-coach-postgres
+    environment:
+      POSTGRES_DB: density_coach
+      POSTGRES_USER: density_coach
+      POSTGRES_PASSWORD: density_coach
+    ports:
+      - "5432:5432"
+    volumes:
+      - density-coach-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U density_coach -d density_coach"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  density-coach-postgres-data:

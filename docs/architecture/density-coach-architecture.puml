@@ -1,0 +1,101 @@
+@startuml
+title Density Coach Architecture
+
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor User
+actor Admin
+
+node "Web Browser / Android App" {
+  component "React + Vite Frontend" as FE
+  component "Capacitor Android Shell" as CAP
+  component "TanStack Query" as TQ
+  component "Local Storage" as LS
+  component "Offline Queue" as OQ
+  component "Timer UI\nSound + Pause + Skip Rest" as TIMER
+}
+
+node "Spring Boot Backend" {
+  component "Auth Controller\nJWT Login/Register" as AUTH
+  component "Template Controller" as TEMPLATE
+  component "Session Controller" as SESSION
+  component "History Controller" as HISTORY
+  component "Admin Controller" as ADMINAPI
+
+  component "Template Service" as TS
+  component "Session Service" as SS
+  component "Progression Engine" as PE
+  component "History Service" as HS
+  component "Admin Service" as AS
+  component "Security / RBAC" as SEC
+}
+
+database "PostgreSQL" as DB {
+  component "users"
+  component "templates"
+  component "template_exercises"
+  component "sessions"
+  component "planned_sets"
+  component "set_logs"
+  component "next_targets"
+  component "progression_snapshots"
+  component "audit_log"
+}
+
+User --> FE
+Admin --> FE
+CAP --> FE
+
+FE --> TIMER
+FE --> TQ
+FE --> LS
+FE --> OQ
+
+TQ --> AUTH : /api/v1/auth/*
+TQ --> TEMPLATE : /api/v1/templates
+TQ --> SESSION : /api/v1/sessions/*
+TQ --> HISTORY : /api/v1/sessions\n/api/v1/history/*
+TQ --> ADMINAPI : /api/v1/admin/*
+
+AUTH --> SEC
+TEMPLATE --> SEC
+SESSION --> SEC
+HISTORY --> SEC
+ADMINAPI --> SEC
+
+TEMPLATE --> TS
+SESSION --> SS
+HISTORY --> HS
+ADMINAPI --> AS
+
+SS --> PE : generate next target
+PE --> DB : read session/history\nwrite snapshots/targets
+
+TS --> DB
+SS --> DB
+HS --> DB
+AS --> DB
+AUTH --> DB
+
+OQ --> TQ : replay queued workout events\nwhen online
+
+note right of FE
+Core loop:
+Templates -> Active Session ->
+Summary -> Next Target -> History
+end note
+
+note right of PE
+Backend owns progression.
+Frontend displays decisions only.
+end note
+
+note bottom of OQ
+Offline workout support:
+start session, log set,
+update set, complete session
+end note
+
+@enduml
