@@ -20,13 +20,16 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
   try {
     const token = getAuthToken();
     const shouldSendToken = token && !isDevTrustedAuthToken(token);
+    const headers = new Headers(init?.headers);
+    if (!headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    if (shouldSendToken && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
     response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(shouldSendToken ? { Authorization: `Bearer ${token}` } : {}),
-        ...init?.headers,
-      },
       ...init,
+      headers,
     });
   } catch (error) {
     throw new NetworkError(error instanceof Error ? error.message : undefined);

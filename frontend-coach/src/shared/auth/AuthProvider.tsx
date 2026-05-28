@@ -30,39 +30,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    if (isDevTrustedAuthSession()) {
-      setDevTrusted(true);
-      setLoading(false);
-      return;
-    }
-    if (!getAuthToken()) {
-      setLoading(false);
-      return;
-    }
-    getMe()
-      .then((nextUser) => {
-        if (active) {
-          setUser(nextUser);
-        }
-      })
-      .catch(() => {
-        clearAuthSession();
-        if (active) {
-          setUser(null);
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
     const onRejected = () => {
       clearAuthSession();
       setUser(null);
       setDevTrusted(false);
     };
     window.addEventListener('density-auth-rejected', onRejected);
+
+    if (isDevTrustedAuthSession()) {
+      setDevTrusted(true);
+      setLoading(false);
+    } else if (!getAuthToken()) {
+      setLoading(false);
+    } else {
+      getMe()
+        .then((nextUser) => {
+          if (active) {
+            setUser(nextUser);
+          }
+        })
+        .catch(() => {
+          clearAuthSession();
+          if (active) {
+            setUser(null);
+          }
+        })
+        .finally(() => {
+          if (active) {
+            setLoading(false);
+          }
+        });
+    }
+
     return () => {
       active = false;
       window.removeEventListener('density-auth-rejected', onRejected);

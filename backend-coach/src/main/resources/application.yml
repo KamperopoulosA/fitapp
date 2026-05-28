@@ -17,8 +17,13 @@ server:
   port: ${PORT:8080}
 
 density:
+  cors:
+    # Local development defaults only. Production must set FRONTEND_ORIGIN through application-prod.yml.
+    allowed-origins: ${FRONTEND_ORIGIN:http://localhost:5173,http://127.0.0.1:5173,capacitor://localhost,http://localhost,https://localhost}
   jwt:
+    # Local development default only. Production must set JWT_SECRET through application-prod.yml.
     secret: ${JWT_SECRET:dev-density-secret-change-me}
   admin:
+    # Local development defaults only. Production must set ADMIN_EMAIL and ADMIN_PASSWORD.
     email: ${ADMIN_EMAIL:admin@densitycoach.local}
     password: ${ADMIN_PASSWORD:ChangeMeAdmin123}

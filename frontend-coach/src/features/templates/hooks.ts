@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { cancelSession, getActiveSession, startSession } from '../active-session/api/sessionsApi';
+import { getActiveSession, startSession } from '../active-session/api/sessionsApi';
 import { ApiError } from '../../shared/api/client';
 import { isDevTrustedAuthSession } from '../../shared/auth/authStorage';
 import { createClientRequestId, NetworkError, queueOfflineEvent } from '../../shared/offline/workoutQueue';
@@ -58,9 +58,7 @@ export function useStartSessionMutation() {
         return await startSession(template.id, clientRequestId);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
-          const activeSession = await getActiveSession();
-          await cancelSession(activeSession.id);
-          return await startSession(template.id, clientRequestId);
+          return await getActiveSession();
         }
         if (!(error instanceof NetworkError)) {
           throw error;

@@ -17,11 +17,14 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.Arrays;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+  private static final List<String> CORS_ALLOWED_METHODS = List.of("GET", "POST", "PATCH", "DELETE", "OPTIONS");
+  private static final List<String> CORS_ALLOWED_HEADERS = List.of("Authorization", "Content-Type");
+
   @Bean
   SecurityFilterChain securityFilterChain(
       HttpSecurity http,
@@ -84,11 +87,15 @@ public class SecurityConfig {
       @Value("${density.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,capacitor://localhost,http://localhost,https://localhost}") String allowedOrigins
   ) {
     var configuration = new CorsConfiguration();
-    configuration.setAllowedOrigins(Arrays.stream(allowedOrigins.split(",")).map(String::trim).toList());
-    configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PATCH", "DELETE", "OPTIONS"));
-    configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
+    configuration.setAllowedOriginPatterns(parseCorsValues(allowedOrigins));
+    configuration.setAllowedMethods(CORS_ALLOWED_METHODS);
+    configuration.setAllowedHeaders(CORS_ALLOWED_HEADERS);
     var source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", configuration);
     return source;
+  }
+
+  private List<String> parseCorsValues(String allowedOrigins) {
+    return List.of(allowedOrigins.split("\\s*,\\s*"));
   }
 }

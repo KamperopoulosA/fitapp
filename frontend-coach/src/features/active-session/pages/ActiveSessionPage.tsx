@@ -66,6 +66,7 @@ export function ActiveSessionPage() {
   const [energy, setEnergy] = useState<EnergyLevelDto>('NORMAL');
   const [offlineLogs, setOfflineLogs] = useState(() => restoreOfflineLogs(sessionId));
   const [offlineMessage, setOfflineMessage] = useState('');
+  const [completionQueued, setCompletionQueued] = useState(false);
   const visibleLogs = useMemo(() => mergeLogs(logs, offlineLogs), [logs, offlineLogs]);
   const currentSet = plannedSets[currentSetIndex];
   const nextSet = plannedSets[currentSetIndex + 1];
@@ -254,18 +255,15 @@ export function ActiveSessionPage() {
 
     try {
       await completeSession.mutateAsync(body);
+      setCompletionQueued(false);
       navigate(`/sessions/summary?sessionId=${session.id}`);
     } catch (error) {
       if (!(error instanceof NetworkError)) {
         throw error;
       }
-      queueOfflineEvent({
-        id: body.clientRequestId,
-        method: 'POST',
-        path: `/api/v1/sessions/${session.id}/complete`,
-        body,
-      });
-      setOfflineMessage('Finish saved on device. Summary will be available after sync.');
+      queueOfflineSessionCompletion(session.id, body);
+      setCompletionQueued(true);
+      setOfflineMessage('Finish saved on device. It will sync when your connection returns, then the summary will be available in History.');
     }
   };
 
@@ -317,6 +315,11 @@ export function ActiveSessionPage() {
         <p className="rounded-xl bg-[#fff1d8] px-4 py-3 text-sm font-bold text-[#8a5200]">
           {offlineMessage}
         </p>
+      )}
+      {completionQueued && (
+        <Link className="secondary-button w-full" to="/today">
+          Return to Today
+        </Link>
       )}
 
       {(logSet.isError || updateSetLog.isError || completeSession.isError) && !offlineMessage && (
@@ -391,12 +394,24 @@ export function ActiveSessionPage() {
         className="secondary-button w-full"
         type="button"
         onClick={finishSession}
-        disabled={completeSession.isPending}
+        disabled={completeSession.isPending || completionQueued}
       >
-        {completeSession.isPending ? 'Finishing...' : 'Finish Session'}
+        {completionQueued ? 'Finish queued' : completeSession.isPending ? 'Finishing...' : 'Finish Session'}
       </button>
     </div>
   );
+}
+
+export function queueOfflineSessionCompletion(
+  sessionId: string,
+  body: { rpe: number; jointStress: JointStressDto; energy: EnergyLevelDto; clientRequestId: string },
+) {
+  queueOfflineEvent({
+    id: body.clientRequestId,
+    method: 'POST',
+    path: `/api/v1/sessions/${sessionId}/complete`,
+    body,
+  });
 }
 
 function queueOfflineSet(

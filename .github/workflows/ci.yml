@@ -38,6 +38,9 @@ jobs:
       - name: Typecheck
         working-directory: frontend-coach
         run: npm run typecheck
+      - name: Run frontend tests
+        working-directory: frontend-coach
+        run: npm test
       - name: Build
         working-directory: frontend-coach
         run: npm run build
