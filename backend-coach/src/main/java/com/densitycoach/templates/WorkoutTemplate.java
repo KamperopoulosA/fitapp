@@ -33,6 +33,10 @@ public class WorkoutTemplate {
   private int displayOrder;
   private boolean enabled = true;
   private boolean customTemplate;
+  private String routineFolder = "Strength";
+  private String tags = "";
+  private String level = "INTERMEDIATE";
+  private String equipment = "rings,pull-up bar";
 
   @Enumerated(EnumType.STRING)
   private ProgressionMode progressionMode = ProgressionMode.VOLUME_FIRST;
@@ -154,6 +158,22 @@ public class WorkoutTemplate {
 
   public boolean isCustomTemplate() {
     return customTemplate;
+  }
+
+  public String getRoutineFolder() {
+    return routineFolder == null || routineFolder.isBlank() ? "Strength" : routineFolder;
+  }
+
+  public String getTags() {
+    return tags == null ? "" : tags;
+  }
+
+  public String getLevel() {
+    return level == null || level.isBlank() ? "INTERMEDIATE" : level;
+  }
+
+  public String getEquipment() {
+    return equipment == null ? "" : equipment;
   }
 
   public ProgressionMode getProgressionMode() {

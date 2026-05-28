@@ -319,6 +319,10 @@ function toTemplateDtoFromWorkoutTemplate(template: WorkoutTemplate): TemplateDt
     plannedSets: template.plannedSets,
     plannedTargetText: template.plannedTargetText,
     customTemplate: template.customTemplate ?? false,
+    routineFolder: template.routineFolder ?? 'Strength',
+    tags: template.tags ?? [],
+    level: template.level ?? 'INTERMEDIATE',
+    equipment: template.equipment ?? [],
     progressionMode: template.progressionMode ?? 'VOLUME_FIRST',
     timing: template.timing,
     blocks: exercises.map((exercise) => ({

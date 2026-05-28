@@ -14,7 +14,7 @@ export function Card({ title, eyebrow, action, className = '', children }: CardP
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             {eyebrow && <p className="section-kicker">{eyebrow}</p>}
-            {title && <h2 className="mt-1 text-xl font-black text-[#141722]">{title}</h2>}
+            {title && <h2 className="mt-1 text-xl font-black text-[#111318]">{title}</h2>}
           </div>
           {action}
         </div>

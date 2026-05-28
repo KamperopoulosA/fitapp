@@ -70,6 +70,10 @@ export function toWorkoutTemplate(template: TemplateDto): WorkoutTemplate {
     plannedSets: template.plannedSets,
     plannedTargetText: template.plannedTargetText,
     customTemplate: template.customTemplate,
+    routineFolder: template.routineFolder ?? 'Strength',
+    tags: template.tags ?? [],
+    level: template.level ?? 'INTERMEDIATE',
+    equipment: template.equipment ?? [],
     progressionMode: template.progressionMode,
     timing: template.timing,
     exercises,
@@ -105,6 +109,10 @@ export function toTemplateDtoFromWorkoutTemplate(template: WorkoutTemplate): Tem
     plannedSets: template.plannedSets,
     plannedTargetText: template.plannedTargetText,
     customTemplate: template.customTemplate ?? false,
+    routineFolder: template.routineFolder ?? 'Strength',
+    tags: template.tags ?? [],
+    level: template.level ?? 'INTERMEDIATE',
+    equipment: template.equipment ?? [],
     progressionMode: template.progressionMode ?? 'VOLUME_FIRST',
     timing: template.timing,
     blocks: exercises.map((exercise) => ({
@@ -186,6 +194,10 @@ function createLocalTemplate(input: CreateTemplateInput): TemplateDto {
       .map((exercise) => `${exercise.sets}x${exercise.targetValue}${exercise.targetUnit === 'SECONDS' ? 's' : ''} ${exercise.name}`)
       .join(' + '),
     customTemplate: true,
+    routineFolder: 'Custom',
+    tags: ['custom'],
+    level: 'INTERMEDIATE',
+    equipment: ['custom'],
     progressionMode: input.progressionMode ?? 'VOLUME_FIRST',
     timing: {
       workSeconds: input.workSeconds,

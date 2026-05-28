@@ -5,6 +5,7 @@ import com.densitycoach.common.errors.NotFoundException;
 import com.densitycoach.common.errors.ValidationException;
 import com.densitycoach.common.api.PageResponse;
 import com.densitycoach.auth.CurrentUser;
+import com.densitycoach.coach.ProgressionAiOrchestrator;
 import com.densitycoach.nexttargets.NextTargetService;
 import com.densitycoach.progression.ProgressionEngine;
 import com.densitycoach.summaries.HistorySessionDto;
@@ -27,6 +28,7 @@ public class SessionService {
   private final NextTargetService nextTargetService;
   private final SessionSummaryService summaryService;
   private final ProgressionEngine progressionEngine;
+  private final ProgressionAiOrchestrator progressionAiOrchestrator;
   private final CurrentUser currentUser;
 
   public SessionService(
@@ -35,6 +37,7 @@ public class SessionService {
       NextTargetService nextTargetService,
       SessionSummaryService summaryService,
       ProgressionEngine progressionEngine,
+      ProgressionAiOrchestrator progressionAiOrchestrator,
       CurrentUser currentUser
   ) {
     this.sessionRepository = sessionRepository;
@@ -42,6 +45,7 @@ public class SessionService {
     this.nextTargetService = nextTargetService;
     this.summaryService = summaryService;
     this.progressionEngine = progressionEngine;
+    this.progressionAiOrchestrator = progressionAiOrchestrator;
     this.currentUser = currentUser;
   }
 
@@ -185,6 +189,7 @@ public class SessionService {
     ensureActive(session);
     session.complete(request.rpe(), request.jointStress(), request.energy(), request.difficulty(), request.notes());
     var nextTarget = nextTargetService.save(progressionEngine.generateNextTarget(session), session);
+    progressionAiOrchestrator.captureAdvice(session, nextTarget);
     return summaryService.summarize(session, nextTarget);
   }
 

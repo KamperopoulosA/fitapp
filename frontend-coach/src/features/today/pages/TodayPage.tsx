@@ -7,11 +7,15 @@ import { useLatestNextTargetQuery } from '../../next-targets/hooks';
 import { TemplateCard } from '../../templates/components/TemplateCard';
 import { useStartSessionMutation, useTemplatesQuery } from '../../templates/hooks';
 import { unlockTimerAudio } from '../../active-session/utils/timerAudio';
+import { useCoachInsightQuery } from '../../coach/hooks';
+import { useProgressOverviewQuery } from '../../progress/hooks';
 
 export function TodayPage() {
   const templatesQuery = useTemplatesQuery();
   const nextTargetQuery = useLatestNextTargetQuery();
   const historyQuery = useHistorySessionsQuery();
+  const coachInsightQuery = useCoachInsightQuery();
+  const progressOverviewQuery = useProgressOverviewQuery();
   const startSession = useStartSessionMutation();
   const templates = templatesQuery.data ?? [];
   const latestTarget = nextTargetQuery.data;
@@ -22,9 +26,12 @@ export function TodayPage() {
 
   return (
     <div className="space-y-7">
-      <div>
-        <p className="section-kicker">Today</p>
-        <h2 className="mt-3 text-3xl font-black tracking-tight text-[#141722] sm:text-5xl">Coach Home</h2>
+      <div className="toolbar-band">
+        <div>
+          <p className="section-kicker">Today</p>
+          <h2 className="page-title">Coach Home</h2>
+        </div>
+        <StatusPill label={progressOverviewQuery.data?.recoveryFlag ?? 'Ready'} tone={progressOverviewQuery.data?.recoveryFlag === 'Watch recovery' ? 'review' : 'ready'} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
@@ -35,8 +42,8 @@ export function TodayPage() {
         ) : nextTargetQuery.isError || !latestTarget ? (
           <Card title="Next target" action={<StatusPill label="Empty" tone="muted" />}>
             <p className="text-sm text-slate-600">Complete a session to generate the first next target.</p>
-            <Link to="/templates" className="primary-button mt-4">
-              Choose Template
+            <Link to="/routines" className="primary-button mt-4">
+              Choose Routine
             </Link>
           </Card>
         ) : (
@@ -45,9 +52,9 @@ export function TodayPage() {
         <Card title="Start recommended session" action={<StatusPill label="Ready" tone="ready" />}>
           {recommendedTemplate ? (
             <div className="space-y-4">
-              <div className="rounded-2xl bg-[#fff8ec] p-5">
+              <div className="rounded-lg bg-[#f8faf8] p-5">
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-[#777984]">Recommended template</p>
-                <p className="mt-2 text-4xl font-black text-[#141722]">{recommendedTemplate.name}</p>
+                <p className="mt-2 text-4xl font-black text-[#111318]">{recommendedTemplate.name}</p>
                 <p className="mt-3 text-sm font-semibold text-[#3f414a]">
                   {recommendedTemplate.durationMinutes} min / {recommendedTemplate.plannedSets} sets
                 </p>
@@ -63,7 +70,7 @@ export function TodayPage() {
               >
                 {startSession.isPending ? 'Starting...' : `Start ${recommendedTemplate.name}`}
               </button>
-              <Link to="/templates" className="block text-center text-sm font-black uppercase tracking-[0.08em] text-[#00796d]">
+              <Link to="/routines" className="block text-center text-sm font-black uppercase tracking-[0.08em] text-[#0f8b7e]">
                 Change template
               </Link>
             </div>
@@ -74,6 +81,20 @@ export function TodayPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
+        <Card title={coachInsightQuery.data?.headline ?? 'Coach insight'} action={<StatusPill label={coachInsightQuery.data?.aiStatus ?? 'Loading'} tone="review" />}>
+          {coachInsightQuery.isLoading ? (
+            <p className="text-sm text-slate-600">Loading coach insight.</p>
+          ) : coachInsightQuery.isError ? (
+            <p className="text-sm font-bold text-rose-700">{coachInsightQuery.error.message}</p>
+          ) : coachInsightQuery.data ? (
+            <div className="space-y-3">
+              <p className="text-base font-black leading-7 text-[#111318]">{coachInsightQuery.data.summary}</p>
+              <p className="rounded-lg bg-[#e9f5f2] px-4 py-3 text-sm font-bold text-[#0c6f65]">
+                {coachInsightQuery.data.nextTargetText}
+              </p>
+            </div>
+          ) : null}
+        </Card>
         <Card title="Last session result">
           {lastSession ? (
             <div className="grid gap-3 sm:grid-cols-3">
@@ -95,15 +116,18 @@ export function TodayPage() {
           )}
         </Card>
         <Card title="Quick actions">
-          <div className="grid gap-2 sm:grid-cols-3">
-            <Link className="primary-button" to="/templates">
-              Templates
+          <div className="grid gap-2 sm:grid-cols-4">
+            <Link className="primary-button" to="/routines">
+              Routines
+            </Link>
+            <Link className="secondary-button" to="/log">
+              Log
+            </Link>
+            <Link className="secondary-button" to="/progress">
+              Progress
             </Link>
             <Link className="secondary-button" to="/history">
               History
-            </Link>
-            <Link className="secondary-button" to="/sessions/new">
-              Active Session
             </Link>
           </div>
         </Card>

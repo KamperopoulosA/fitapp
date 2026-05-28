@@ -41,6 +41,20 @@ export function SetLogger({
 
   return (
     <Card title="Log this set" action={<StatusPill label={intervalType} tone="muted" />}>
+      <div className="mb-4 grid gap-3 rounded-lg border border-[#d9dde2] bg-[#f8faf8] p-4 sm:grid-cols-3">
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#58716c]">Exercise</p>
+          <p className="mt-1 truncate text-base font-black text-[#111318]">{currentSet.exerciseName}</p>
+        </div>
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#58716c]">Planned</p>
+          <p className="mt-1 text-base font-black text-[#111318]">{currentSet.target.value} {currentSet.target.unit}</p>
+        </div>
+        <div>
+          <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#58716c]">Variation</p>
+          <p className="mt-1 truncate text-base font-black text-[#111318]">{variationName || currentSet.variationName}</p>
+        </div>
+      </div>
       <button
         className="teal-button mb-5 w-full text-2xl"
         type="button"
@@ -49,7 +63,7 @@ export function SetLogger({
         HIT {currentSet.target.value} {currentSet.target.unit.toUpperCase()}
       </button>
       {suggestion && <WorkoutSuggestionInline suggestion={suggestion} />}
-      <label className="mt-5 block text-sm font-black uppercase tracking-[0.12em] text-[#777984]" htmlFor="completed-value">
+      <label className="mt-5 block text-sm font-black uppercase tracking-[0.12em] text-[#58716c]" htmlFor="completed-value">
         Completed {currentSet.target.unit}
       </label>
       <div className="mt-2 grid max-w-full grid-cols-[minmax(52px,64px)_minmax(0,1fr)_minmax(52px,64px)] gap-2 sm:gap-3">
@@ -62,7 +76,7 @@ export function SetLogger({
         </button>
         <input
           id="completed-value"
-          className="min-h-14 min-w-0 max-w-full rounded-xl border border-[#cbc6cd] bg-white px-3 text-center text-3xl font-black tabular-nums text-[#141722]"
+          className="min-h-14 min-w-0 max-w-full rounded-lg border border-[#d9dde2] bg-white px-3 text-center text-3xl font-black tabular-nums text-[#111318]"
           inputMode="numeric"
           pattern="[0-9]*"
           type="text"
@@ -79,14 +93,14 @@ export function SetLogger({
       </div>
       {completedValueError && <p className="mt-2 text-sm font-bold text-rose-700">{completedValueError}</p>}
       {showLoadControls ? (
-        <details className="mt-4 max-w-full rounded-xl border border-[#cbc6cd] bg-[#f4f2f4] p-4">
+        <details className="mt-4 max-w-full rounded-lg border border-[#d9dde2] bg-[#f2f5f1] p-4">
           <summary className="cursor-pointer text-sm font-black uppercase tracking-[0.08em] text-[#30323b]">Adjust load / variation</summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <label className="block text-sm font-semibold text-slate-700" htmlFor="set-load">
             Load kg
             <input
               id="set-load"
-              className="mt-1 w-full min-w-0 rounded-xl border border-[#cbc6cd] px-3 py-3 text-base font-bold"
+              className="mt-1 w-full min-w-0 rounded-lg border border-[#d9dde2] px-3 py-3 text-base font-bold"
               min={0}
               step={0.5}
               type="number"
@@ -101,13 +115,13 @@ export function SetLogger({
             Variation
             <input
               id="set-variation"
-              className="mt-1 w-full min-w-0 rounded-xl border border-[#cbc6cd] px-3 py-3 text-base font-bold"
+              className="mt-1 w-full min-w-0 rounded-lg border border-[#d9dde2] px-3 py-3 text-base font-bold"
               type="text"
               value={variationName}
               onChange={(event) => onVariationNameChange(event.target.value)}
             />
           </label>
-          <label className="flex items-end gap-2 rounded-xl border border-[#cbc6cd] bg-white px-3 py-3 text-sm font-bold text-slate-700">
+          <label className="flex items-end gap-2 rounded-lg border border-[#d9dde2] bg-white px-3 py-3 text-sm font-bold text-slate-700">
             <input
               checked={usedBodyweightFallback}
               className="size-4"
@@ -135,14 +149,14 @@ export function SetLogger({
           -1
         </button>
         <button
-          className="min-h-12 rounded-xl bg-[#fff1d8] px-4 py-2 text-sm font-black uppercase tracking-[0.08em] text-[#8a5200] ring-1 ring-[#ffd28a]"
+          className="min-h-12 rounded-lg bg-[#fff1d8] px-4 py-2 text-sm font-black uppercase tracking-[0.08em] text-[#8a5200] ring-1 ring-[#ffd28a]"
           type="button"
           onClick={() => onSaveSet('FAILED')}
         >
           Failed
         </button>
         <button
-          className="min-h-12 rounded-xl bg-[#f2eff1] px-4 py-2 text-sm font-black uppercase tracking-[0.08em] text-[#3f414a] ring-1 ring-[#d8d2d9]"
+          className="min-h-12 rounded-lg bg-[#f2f5f1] px-4 py-2 text-sm font-black uppercase tracking-[0.08em] text-[#3f414a] ring-1 ring-[#d8d2d9]"
           type="button"
           onClick={() => onSaveSet('SKIPPED')}
         >

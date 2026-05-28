@@ -10,6 +10,7 @@ import com.densitycoach.nexttargets.NextTargetDto;
 import com.densitycoach.nexttargets.NextTargetService;
 import com.densitycoach.progression.ProgressionEngine;
 import com.densitycoach.auth.CurrentUser;
+import com.densitycoach.coach.ProgressionAiOrchestrator;
 import com.densitycoach.summaries.SessionSummaryDto;
 import com.densitycoach.summaries.SessionSummaryService;
 import com.densitycoach.templates.IntervalType;
@@ -37,6 +38,9 @@ class SessionServiceTest {
 
   @Mock
   private ProgressionEngine progressionEngine;
+
+  @Mock
+  private ProgressionAiOrchestrator progressionAiOrchestrator;
 
   @Mock
   private CurrentUser currentUser;
@@ -93,6 +97,7 @@ class SessionServiceTest {
     assertThat(session.getNotes()).isEqualTo("Faded late");
     verify(progressionEngine).generateNextTarget(session);
     verify(nextTargetService).save(nextTarget, session);
+    verify(progressionAiOrchestrator).captureAdvice(session, nextTarget);
     verify(summaryService).summarize(session, nextTarget);
   }
 }

@@ -1,0 +1,132 @@
+import { useMemo, useState } from 'react';
+import { ApiErrorCard } from '../../../shared/components/ApiErrorCard';
+import { Card } from '../../../shared/components/Card';
+import { StatusPill } from '../../../shared/components/StatusPill';
+import type { ExerciseDifficultyDto, ExerciseModalityDto } from '../../../shared/api/dtos';
+import { useExercisesQuery, useSkillTracksQuery } from '../hooks';
+
+const modalities: Array<ExerciseModalityDto | 'ALL'> = ['ALL', 'BODYWEIGHT', 'WEIGHTED', 'SKILL', 'INTERVAL'];
+const difficulties: Array<ExerciseDifficultyDto | 'ALL'> = ['ALL', 'BEGINNER', 'INTERMEDIATE', 'ADVANCED'];
+
+export function ExercisesPage() {
+  const [modality, setModality] = useState<ExerciseModalityDto | 'ALL'>('ALL');
+  const [difficulty, setDifficulty] = useState<ExerciseDifficultyDto | 'ALL'>('ALL');
+  const exercisesQuery = useExercisesQuery({
+    modality: modality === 'ALL' ? undefined : modality,
+    difficulty: difficulty === 'ALL' ? undefined : difficulty,
+  });
+  const skillTracksQuery = useSkillTracksQuery();
+  const exercises = exercisesQuery.data ?? [];
+  const families = useMemo(() => [...new Set(exercises.map((exercise) => exercise.movementFamily))], [exercises]);
+
+  return (
+    <div className="space-y-6">
+      <div className="toolbar-band">
+        <div>
+          <p className="section-kicker">Exercises</p>
+          <h2 className="page-title">Library & skill tracks</h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <SegmentedControl label="Modality" values={modalities} value={modality} onChange={setModality} />
+          <SegmentedControl label="Difficulty" values={difficulties} value={difficulty} onChange={setDifficulty} />
+        </div>
+      </div>
+
+      {exercisesQuery.isError ? (
+        <ApiErrorCard title="Exercise library unavailable" message={exercisesQuery.error.message} actionHref="/today" />
+      ) : (
+        <div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
+          <Card title="Catalog" action={<StatusPill label={`${exercises.length}`} tone="ready" />}>
+            {exercisesQuery.isLoading ? (
+              <p className="text-sm font-semibold text-[#686a73]">Loading exercises...</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {exercises.map((exercise) => (
+                  <article key={exercise.id} className="workout-row">
+                    <div>
+                      <p className="text-sm font-black text-[#111318]">{exercise.name}</p>
+                      <p className="mt-1 text-xs font-semibold text-[#686a73]">{exercise.movementFamily} / {exercise.equipment}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      <StatusPill label={exercise.difficulty} tone="muted" />
+                      {exercise.loadCapable && <StatusPill label="Load" tone="review" />}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </Card>
+
+          <Card title="Skill tracks" action={<StatusPill label={`${skillTracksQuery.data?.length ?? 0}`} tone="review" />}>
+            {skillTracksQuery.isLoading ? (
+              <p className="text-sm font-semibold text-[#686a73]">Loading progressions...</p>
+            ) : skillTracksQuery.isError ? (
+              <p className="text-sm font-bold text-rose-700">{skillTracksQuery.error.message}</p>
+            ) : (
+              <div className="space-y-4">
+                {(skillTracksQuery.data ?? []).map((track) => (
+                  <section key={track.id} className="rounded-lg border border-[#d9dde2] bg-[#f8faf8] p-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-base font-black text-[#111318]">{track.name}</p>
+                        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#58716c]">{track.focus}</p>
+                      </div>
+                      <StatusPill label={`${track.progressions.length} steps`} tone="ready" />
+                    </div>
+                    <div className="mt-3 grid gap-2">
+                      {track.progressions.map((exercise) => (
+                        <div key={exercise.id} className="flex items-center gap-3 rounded-md bg-white px-3 py-2 text-sm">
+                          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#101820] text-xs font-black text-white">
+                            {exercise.skillProgressionOrder || 1}
+                          </span>
+                          <span className="font-bold text-[#30323b]">{exercise.name}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {families.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {families.map((family) => (
+            <span key={family} className="rounded-full border border-[#d9dde2] bg-white px-3 py-2 text-xs font-black uppercase tracking-[0.08em] text-[#30323b]">
+              {family}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type SegmentedControlProps<T extends string> = {
+  label: string;
+  values: T[];
+  value: T;
+  onChange: (value: T) => void;
+};
+
+function SegmentedControl<T extends string>({ label, values, value, onChange }: SegmentedControlProps<T>) {
+  return (
+    <div className="min-w-0">
+      <p className="sr-only">{label}</p>
+      <div className="segmented-control">
+        {values.map((item) => (
+          <button
+            key={item}
+            className={item === value ? 'segmented-option segmented-option-active' : 'segmented-option'}
+            type="button"
+            onClick={() => onChange(item)}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

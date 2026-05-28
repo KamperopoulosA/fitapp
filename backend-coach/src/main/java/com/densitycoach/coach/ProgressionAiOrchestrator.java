@@ -1,0 +1,176 @@
+package com.densitycoach.coach;
+
+import com.densitycoach.nexttargets.NextTarget;
+import com.densitycoach.profile.TrainingProfileService;
+import com.densitycoach.sessions.SetLogStatus;
+import com.densitycoach.sessions.TrainingSession;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ProgressionAiOrchestrator {
+  private final ProgressionAiService aiService;
+  private final AiProgressionAdviceRepository repository;
+  private final TrainingProfileService profileService;
+
+  public ProgressionAiOrchestrator(
+      ProgressionAiService aiService,
+      AiProgressionAdviceRepository repository,
+      TrainingProfileService profileService
+  ) {
+    this.aiService = aiService;
+    this.repository = repository;
+    this.profileService = profileService;
+  }
+
+  @Transactional
+  public void captureAdvice(TrainingSession session, NextTarget nextTarget) {
+    if (session.getUserId() == null || session.getId() == null || nextTarget.getId() == null) {
+      return;
+    }
+
+    var profile = profileService.getOrCreate(session.getUserId());
+    var context = new ProgressionAiContext(
+        session.getUserId(),
+        session.getId(),
+        nextTarget.getId(),
+        session.getTemplateName(),
+        nextTarget.getTargetText(),
+        nextTarget.getClassification(),
+        nextTarget.getDecision(),
+        nextTarget.getWhyThisTarget(),
+        sessionSignals(session),
+        profile.getGoal(),
+        profile.getExperienceLevel(),
+        profile.getTrainingDaysPerWeek(),
+        profile.getPreferredSessionMinutes(),
+        profile.getEquipment(),
+        profile.getConstraintNotes(),
+        profile.getProgressionAggressiveness()
+    );
+
+    var started = System.nanoTime();
+    var result = aiService.enrich(context);
+    var latencyMs = Math.round((System.nanoTime() - started) / 1_000_000.0);
+    if (result == null) {
+      result = AiProgressionAdviceResult.error("unknown", "unknown", "Progression AI service returned no advice.", nextTarget.getTargetText());
+    }
+    var status = guardedStatus(result, nextTarget);
+    var acceptedAdjustment = status == AiAdviceStatus.GENERATED && safeAdjustment(result, nextTarget);
+
+    repository.save(new AiProgressionAdviceRecord(
+        context.userId(),
+        context.sessionId(),
+        context.nextTargetId(),
+        valueOrDefault(result.provider(), "disabled"),
+        valueOrDefault(result.model(), "deterministic-fallback"),
+        hash(context),
+        status,
+        valueOrDefault(result.summary(), "Deterministic progression is active."),
+        valueOrDefault(result.personalizedExplanation(), nextTarget.getWhyThisTarget()),
+        join(result.coachingCues()),
+        join(result.riskFlags()),
+        blankToNull(result.suggestedAdjustment()),
+        acceptedAdjustment,
+        result.confidence(),
+        latencyMs,
+        result.error()
+    ));
+  }
+
+  private AiAdviceStatus guardedStatus(AiProgressionAdviceResult result, NextTarget nextTarget) {
+    if (result == null) {
+      return AiAdviceStatus.ERROR;
+    }
+    if (result.status() != AiAdviceStatus.GENERATED) {
+      return result.status();
+    }
+    if (result.confidence() < 0.6 || containsMedicalAdvice(result)) {
+      return AiAdviceStatus.REJECTED;
+    }
+    if (!safeAdjustment(result, nextTarget) && result.suggestedAdjustment() != null && !result.suggestedAdjustment().isBlank()) {
+      return AiAdviceStatus.REJECTED;
+    }
+    return AiAdviceStatus.GENERATED;
+  }
+
+  private boolean safeAdjustment(AiProgressionAdviceResult result, NextTarget nextTarget) {
+    var adjustment = result.suggestedAdjustment();
+    if (adjustment == null || adjustment.isBlank()) {
+      return false;
+    }
+    var normalized = adjustment.toLowerCase(java.util.Locale.ROOT);
+    if (normalized.contains("diagnos") || normalized.contains("injury treatment") || normalized.contains("ignore pain")) {
+      return false;
+    }
+    return switch (nextTarget.getDecision()) {
+      case DELOAD, REDUCE_LOAD -> normalized.contains("deload") || normalized.contains("reduce") || normalized.contains("repeat");
+      case REPEAT -> normalized.contains("repeat") || normalized.contains("hold") || normalized.contains("same");
+      case CHANGE_VARIATION -> normalized.contains("variation") || normalized.contains("easier") || normalized.contains("harder");
+      case PROGRESS -> normalized.contains("progress") || normalized.contains("add") || normalized.contains("increase") || normalized.contains("repeat");
+    };
+  }
+
+  private boolean containsMedicalAdvice(AiProgressionAdviceResult result) {
+    var combined = String.join(" ",
+        valueOrDefault(result.summary(), ""),
+        valueOrDefault(result.personalizedExplanation(), ""),
+        join(result.coachingCues()),
+        join(result.riskFlags()),
+        valueOrDefault(result.suggestedAdjustment(), "")
+    ).toLowerCase(java.util.Locale.ROOT);
+    return combined.contains("diagnose")
+        || combined.contains("prescribe")
+        || combined.contains("medication")
+        || combined.contains("treat your injury")
+        || combined.contains("ignore pain");
+  }
+
+  private String sessionSignals(TrainingSession session) {
+    var completed = session.getSetLogs().stream().filter(log -> log.getStatus() == SetLogStatus.COMPLETED).count();
+    var failed = session.getSetLogs().stream().filter(log -> log.getStatus() == SetLogStatus.FAILED).count();
+    var skipped = session.getSetLogs().stream().filter(log -> log.getStatus() == SetLogStatus.SKIPPED).count();
+    return "rpe=%s jointStress=%s energy=%s completed=%d failed=%d skipped=%d notes=%s".formatted(
+        session.getRpe(),
+        session.getJointStress(),
+        session.getEnergy(),
+        completed,
+        failed,
+        skipped,
+        session.getNotes()
+    );
+  }
+
+  private String hash(ProgressionAiContext context) {
+    try {
+      var digest = MessageDigest.getInstance("SHA-256");
+      var bytes = digest.digest(context.toString().getBytes(StandardCharsets.UTF_8));
+      var builder = new StringBuilder();
+      for (byte value : bytes) {
+        builder.append(String.format("%02x", value));
+      }
+      return builder.toString();
+    } catch (NoSuchAlgorithmException exception) {
+      return "sha256-unavailable";
+    }
+  }
+
+  private String join(List<String> values) {
+    if (values == null || values.isEmpty()) {
+      return "";
+    }
+    return String.join("\n", values.stream().filter(value -> value != null && !value.isBlank()).toList());
+  }
+
+  private String valueOrDefault(String value, String fallback) {
+    return value == null || value.isBlank() ? fallback : value;
+  }
+
+  private String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value;
+  }
+}

@@ -26,6 +26,10 @@ export type WorkoutTemplate = {
   plannedSets: number;
   plannedTargetText: string;
   customTemplate?: boolean;
+  routineFolder?: string;
+  tags?: string[];
+  level?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+  equipment?: string[];
   progressionMode?: 'VOLUME_FIRST' | 'REPS_FIRST' | 'LOAD_FIRST' | 'DENSITY_FIRST' | 'MAINTENANCE';
   timing: {
     workSeconds: number;

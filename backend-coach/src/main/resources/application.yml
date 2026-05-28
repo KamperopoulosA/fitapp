@@ -27,3 +27,9 @@ density:
     # Local development defaults only. Production must set ADMIN_EMAIL and ADMIN_PASSWORD.
     email: ${ADMIN_EMAIL:admin@densitycoach.local}
     password: ${ADMIN_PASSWORD:ChangeMeAdmin123}
+  ai:
+    enabled: ${AI_ENABLED:false}
+    provider: ${AI_PROVIDER:disabled}
+    model: ${AI_MODEL:deterministic-fallback}
+    timeout-ms: ${AI_TIMEOUT_MS:2500}
+    max-coaching-cues: ${AI_MAX_COACHING_CUES:3}

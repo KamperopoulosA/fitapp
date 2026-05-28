@@ -10,6 +10,10 @@ import { SessionSummaryPage } from '../features/sessions/pages/SessionSummaryPag
 import { TemplatesPage } from '../features/templates/pages/TemplatesPage';
 import { TodayPage } from '../features/today/pages/TodayPage';
 import { AdminPage } from '../features/admin/AdminPage';
+import { CoachPage } from '../features/coach/pages/CoachPage';
+import { ExercisesPage } from '../features/exercises/pages/ExercisesPage';
+import { LogPage } from '../features/log/pages/LogPage';
+import { ProgressPage } from '../features/progress/pages/ProgressPage';
 
 export const router = createBrowserRouter([
   {
@@ -20,7 +24,12 @@ export const router = createBrowserRouter([
       { index: true, element: <Navigate to="/today" replace /> },
       { path: 'login', element: <Navigate to="/today" replace />, errorElement: <RouteErrorPage /> },
       { path: 'today', element: <TodayPage />, errorElement: <RouteErrorPage /> },
+      { path: 'log', element: <LogPage />, errorElement: <RouteErrorPage /> },
       { path: 'templates', element: <TemplatesPage />, errorElement: <RouteErrorPage /> },
+      { path: 'routines', element: <TemplatesPage />, errorElement: <RouteErrorPage /> },
+      { path: 'exercises', element: <ExercisesPage />, errorElement: <RouteErrorPage /> },
+      { path: 'progress', element: <ProgressPage />, errorElement: <RouteErrorPage /> },
+      { path: 'coach', element: <CoachPage />, errorElement: <RouteErrorPage /> },
       { path: 'sessions/new', element: <ActiveSessionPage />, errorElement: <RouteErrorPage /> },
       { path: 'sessions/summary', element: <SessionSummaryPage />, errorElement: <RouteErrorPage /> },
       { path: 'history', element: <HistoryPage />, errorElement: <RouteErrorPage /> },

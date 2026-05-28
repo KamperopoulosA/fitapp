@@ -3,34 +3,38 @@ import { useAuth } from '../shared/auth/AuthProvider';
 import { useOfflineSync } from '../shared/offline/useOfflineSync';
 
 const navItems = [
-  { to: '/today', label: 'Today' },
-  { to: '/templates', label: 'Templates' },
-  { to: '/history', label: 'History' },
+  { to: '/today', label: 'Today', icon: '⌂' },
+  { to: '/log', label: 'Log', icon: '●' },
+  { to: '/routines', label: 'Routines', icon: '▦' },
+  { to: '/exercises', label: 'Exercises', icon: '↗' },
+  { to: '/progress', label: 'Progress', icon: '◎' },
+  { to: '/coach', label: 'Coach', icon: '✦' },
+  { to: '/history', label: 'History', icon: '◴' },
 ];
 
 export function AppLayout() {
   const offlineSync = useOfflineSync();
   const auth = useAuth();
-  const visibleNavItems = auth.user?.role === 'ADMIN' ? [...navItems, { to: '/admin', label: 'Admin' }] : navItems;
+  const visibleNavItems = auth.user?.role === 'ADMIN' ? [...navItems, { to: '/admin', label: 'Admin', icon: '⚙' }] : navItems;
 
   return (
     <div className="app-shell">
-      <header className="sticky top-0 z-30 border-b border-[#cbc6cd] bg-[#fbf7f8]/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-[#d9dde2] bg-[#f8faf8]/95 backdrop-blur">
         <div className="app-container py-4 sm:py-5">
           <div className="flex items-center justify-between gap-4">
             <div className="brand-lockup">
               <span className="brand-mark" aria-hidden="true" />
               <div>
-                <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#00796d] md:hidden">
-                  Density Coach
+                <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#0f8b7e] md:hidden">
+                  Private Coach
                 </p>
-                <h1 className="text-2xl font-black uppercase leading-none tracking-tight text-[#141722] sm:text-4xl">
+                <h1 className="text-2xl font-black uppercase leading-none tracking-tight text-[#111318] sm:text-4xl">
                   Density Coach
                 </h1>
               </div>
             </div>
-            <p className="hidden max-w-xl text-sm font-medium text-[#3f414a] lg:block">
-              Template to active session, summary, next target, and history. Nothing extra in the way.
+            <p className="hidden max-w-xl text-sm font-bold text-[#4d5358] lg:block">
+              Log faster, track progression, and keep AI advice behind the rules engine.
             </p>
           </div>
 
@@ -42,25 +46,26 @@ export function AppLayout() {
                   to={item.to}
                   className={({ isActive }) =>
                     [
-                      'min-h-11 rounded-xl px-4 py-3 text-sm font-black transition',
+                      'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-3 text-sm font-black transition',
                       isActive
-                        ? 'bg-black text-white'
-                        : 'text-[#3f414a] hover:bg-[#f2eff1] hover:text-[#141722]',
+                        ? 'bg-[#111318] text-white'
+                        : 'text-[#4d5358] hover:bg-white hover:text-[#111318]',
                     ].join(' ')
                   }
                 >
+                  <span aria-hidden="true" className="text-base leading-none">{item.icon}</span>
                   {item.label}
                 </NavLink>
               ))}
             </nav>
             <div className="flex flex-wrap justify-end gap-2">
               {auth.devTrusted && (
-                <span className="min-h-10 w-fit rounded-xl border border-[#8ee9de] bg-[#e7fbf8] px-3 py-2 text-xs font-black text-[#006f64]">
+                <span className="min-h-10 w-fit rounded-lg border border-[#8ee9de] bg-[#e7fbf8] px-3 py-2 text-xs font-black text-[#006f64]">
                   Local dev mode
                 </span>
               )}
               <button
-                className="min-h-10 w-fit rounded-xl border border-[#cbc6cd] bg-white px-3 py-2 text-xs font-black text-[#3f414a]"
+                className="min-h-10 w-fit rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-xs font-black text-[#30323b]"
                 type="button"
                 onClick={() => void offlineSync.syncNow()}
               >
@@ -69,7 +74,7 @@ export function AppLayout() {
               </button>
               {auth.devTrusted && (
                 <button
-                  className="min-h-10 w-fit rounded-xl border border-[#8ee9de] bg-white px-3 py-2 text-xs font-black text-[#006f64]"
+                className="min-h-10 w-fit rounded-lg border border-[#8ee9de] bg-white px-3 py-2 text-xs font-black text-[#006f64]"
                   type="button"
                   onClick={auth.connectRealAccount}
                 >
@@ -77,7 +82,7 @@ export function AppLayout() {
                 </button>
               )}
               <button
-                className="min-h-10 w-fit rounded-xl border border-[#cbc6cd] bg-white px-3 py-2 text-xs font-black text-[#3f414a]"
+                className="min-h-10 w-fit rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-xs font-black text-[#30323b]"
                 type="button"
                 onClick={auth.signOut}
               >
@@ -93,14 +98,14 @@ export function AppLayout() {
       </main>
 
       <nav className="bottom-tabbar">
-        <div className="mx-auto flex max-w-md gap-1">
+        <div className="mx-auto flex max-w-xl gap-1 overflow-x-auto">
           {visibleNavItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) => `bottom-tab ${isActive ? 'bottom-tab-active' : ''}`}
             >
-              <span className="text-lg leading-none">{navIcon(item.label)}</span>
+              <span className="text-lg leading-none" aria-hidden="true">{item.icon}</span>
               <span>{item.label}</span>
             </NavLink>
           ))}
@@ -108,11 +113,4 @@ export function AppLayout() {
       </nav>
     </div>
   );
-}
-
-function navIcon(label: string) {
-  if (label === 'Today') return 'T';
-  if (label === 'Templates') return 'P';
-  if (label === 'History') return 'H';
-  return 'A';
 }

@@ -6,28 +6,40 @@ import { ApiErrorCard } from '../../../shared/components/ApiErrorCard';
 
 export function TemplatesPage() {
   const [showBuilder, setShowBuilder] = useState(false);
+  const [activeFolder, setActiveFolder] = useState('ALL');
+  const [activeLevel, setActiveLevel] = useState('ALL');
   const templatesQuery = useTemplatesQuery();
   const createTemplate = useCreateTemplateMutation();
   const templates = templatesQuery.data ?? [];
+  const folders = useMemo(() => ['ALL', ...new Set(templates.map((template) => template.routineFolder ?? 'Strength'))], [templates]);
+  const levels = useMemo(() => ['ALL', ...new Set(templates.map((template) => template.level ?? 'INTERMEDIATE'))], [templates]);
+  const filteredTemplates = useMemo(
+    () => templates.filter((template) =>
+      (activeFolder === 'ALL' || (template.routineFolder ?? 'Strength') === activeFolder)
+      && (activeLevel === 'ALL' || (template.level ?? 'INTERMEDIATE') === activeLevel)
+    ),
+    [activeFolder, activeLevel, templates],
+  );
   const recommendedTemplates = useMemo(
-    () => templates.filter((template) => ['Push A', 'Pull A', 'Legs A'].includes(template.name)),
-    [templates],
+    () => filteredTemplates.filter((template) => ['Push A', 'Pull A', 'Legs A'].includes(template.name)),
+    [filteredTemplates],
   );
   const allTemplates = useMemo(
-    () => templates.filter((template) => !recommendedTemplates.some((recommended) => recommended.id === template.id)),
-    [recommendedTemplates, templates],
+    () => filteredTemplates.filter((template) => !recommendedTemplates.some((recommended) => recommended.id === template.id)),
+    [filteredTemplates, recommendedTemplates],
   );
 
   return (
     <div className="space-y-7">
-      <div>
-        <p className="section-kicker">Templates</p>
-        <h2 className="mt-3 max-w-2xl text-3xl font-black tracking-tight text-[#141722] sm:text-5xl">
-          Choose the next density session
-        </h2>
-        <p className="mt-3 max-w-2xl text-base font-medium leading-7 text-[#3f414a]">
-          Pick one starter template, review the planned work, then start the active session flow.
-        </p>
+      <div className="toolbar-band">
+        <div>
+          <p className="section-kicker">Routines</p>
+          <h2 className="page-title">Plans, skills, density blocks</h2>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <FilterSelect label="Folder" value={activeFolder} values={folders} onChange={setActiveFolder} />
+          <FilterSelect label="Level" value={activeLevel} values={levels} onChange={setActiveLevel} />
+        </div>
       </div>
       <button
         className="secondary-button w-full sm:w-auto"
@@ -65,7 +77,7 @@ export function TemplatesPage() {
         </section>
       ) : templatesQuery.isError ? (
         <ApiErrorCard title="Templates unavailable" message={templatesQuery.error.message} actionHref="/today" />
-      ) : templates.length > 0 ? (
+      ) : filteredTemplates.length > 0 ? (
         <div className="space-y-6">
           {recommendedTemplates.length > 0 && (
             <section>
@@ -85,7 +97,7 @@ export function TemplatesPage() {
               </button>
             </div>
             <div className="mt-3 grid gap-4 lg:grid-cols-3">
-              {(allTemplates.length > 0 ? allTemplates : templates).map((template) => (
+              {(allTemplates.length > 0 ? allTemplates : filteredTemplates).map((template) => (
                 <TemplateCard key={template.id} template={template} compact />
               ))}
             </div>
@@ -100,5 +112,32 @@ export function TemplatesPage() {
         </section>
       )}
     </div>
+  );
+}
+
+function FilterSelect({
+  label,
+  values,
+  value,
+  onChange,
+}: {
+  label: string;
+  values: string[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="min-w-36 text-xs font-black uppercase tracking-[0.12em] text-[#58716c]">
+      {label}
+      <select
+        className="mt-2 w-full rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-sm font-bold normal-case tracking-normal text-[#30323b]"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {values.map((item) => (
+          <option key={item} value={item}>{item}</option>
+        ))}
+      </select>
+    </label>
   );
 }

@@ -1,10 +1,10 @@
 # Density Coach
 
-Density Coach is a private-beta fitness app for EMOM and density calisthenics. The core loop is template -> active session -> set logging -> summary -> next target -> history.
+Density Coach is a private-beta fitness app for EMOM and density calisthenics. The core loop is Today -> Routines -> Log -> Summary -> Next Target -> Progress/History, with private coach insights layered over the deterministic progression engine.
 
 ## Project Layout
 
-- `backend-coach`: Spring Boot 3.4, Java 21, Maven, JPA, Flyway, PostgreSQL, JWT auth.
+- `backend-coach`: Spring Boot 3.4, Java 21, Maven, JPA, Flyway, PostgreSQL, JWT auth, Spring AI client foundations.
 - `frontend-coach`: React 19, Vite, TypeScript, Tailwind, TanStack Query, Capacitor Android.
 - `docs`: beta runbooks, smoke tests, production notes, API and architecture docs.
 - `infra`: Caddy reverse proxy config for production Docker deploys.
@@ -63,9 +63,37 @@ DB_PASSWORD=replace-with-strong-password
 JWT_SECRET=replace-with-long-random-secret-at-least-32-chars
 ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=replace-with-strong-admin-password
+AI_ENABLED=false
+AI_PROVIDER=disabled
+AI_MODEL=deterministic-fallback
 ```
 
 Do not commit `.env.production`.
+
+## MVP+ Coach And Progression
+
+The backend owns progression. The deterministic `ProgressionEngine` still generates canonical targets first; the Spring AI layer can only add coach insight, cues, risk flags, and audited optional suggestions. AI is disabled by default with `AI_ENABLED=false`.
+
+New MVP+ endpoints:
+
+- `GET /api/v1/exercises`
+- `GET /api/v1/exercises/{id}`
+- `GET /api/v1/skills/tracks`
+- `GET /api/v1/profile/training`
+- `PUT /api/v1/profile/training`
+- `GET /api/v1/progress/overview`
+- `GET /api/v1/progress/exercises/{exerciseId}`
+- `GET /api/v1/coach/today`
+- `GET /api/v1/coach/sessions/{sessionId}`
+
+Provider-specific Spring AI starters are isolated behind Maven profiles:
+
+```powershell
+cd backend-coach
+.\mvnw.cmd -Pai-openai spring-boot:run
+# or
+.\mvnw.cmd -Pai-ollama spring-boot:run
+```
 
 ## Test Commands
 
@@ -101,8 +129,9 @@ cd android
 3. Start a workout.
 4. Log at least one completed, failed, and skipped set.
 5. Finish the session with RPE, joint stress, and energy.
-6. Confirm the summary, next target, history, and session timeline show the completed session.
-7. For admin accounts, confirm Admin loads users, recent sessions, and audit events.
+6. Confirm the summary, next target, coach insight, progress overview, history, and session timeline show the completed session.
+7. Confirm Exercises shows the catalog and skill tracks.
+8. For admin accounts, confirm Admin loads users, recent sessions, and audit events.
 
 Use `docs/beta-smoke-test.md` for the full private-beta checklist.
 

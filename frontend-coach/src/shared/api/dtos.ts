@@ -8,6 +8,11 @@ export type ProgressionDecisionDto = 'REPEAT' | 'PROGRESS' | 'DELOAD' | 'CHANGE_
 export type JointStressDto = 'NONE' | 'MILD' | 'HIGH';
 export type EnergyLevelDto = 'LOW' | 'NORMAL' | 'HIGH';
 export type ProgressionModeDto = 'VOLUME_FIRST' | 'REPS_FIRST' | 'LOAD_FIRST' | 'DENSITY_FIRST' | 'MAINTENANCE';
+export type ExerciseModalityDto = 'BODYWEIGHT' | 'WEIGHTED' | 'SKILL' | 'INTERVAL';
+export type ExerciseDifficultyDto = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+export type ExperienceLevelDto = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+export type ProgressionAggressivenessDto = 'CONSERVATIVE' | 'BALANCED' | 'AGGRESSIVE';
+export type AiAdviceStatusDto = 'DISABLED' | 'GENERATED' | 'FALLBACK' | 'REJECTED' | 'ERROR';
 
 export type TemplateDto = {
   id: string;
@@ -20,6 +25,10 @@ export type TemplateDto = {
   plannedSets: number;
   plannedTargetText: string;
   customTemplate: boolean;
+  routineFolder: string;
+  tags: string[];
+  level: ExerciseDifficultyDto;
+  equipment: string[];
   progressionMode: ProgressionModeDto;
   timing: {
     workSeconds: number;
@@ -276,6 +285,96 @@ export type SessionTimelineBlockDto = {
   explanation: string;
   whyThisTarget: string;
   snapshot?: ProgressionSnapshotDto;
+};
+
+export type ExerciseDto = {
+  id: string;
+  name: string;
+  movementFamily: string;
+  muscles: string[];
+  equipment: string;
+  modality: ExerciseModalityDto;
+  difficulty: ExerciseDifficultyDto;
+  skillTrackId?: string;
+  skillTrackName?: string;
+  skillProgressionOrder: number;
+  instructions: string;
+  bodyweightCapable: boolean;
+  loadCapable: boolean;
+  templateHint: string;
+};
+
+export type SkillTrackDto = {
+  id: string;
+  name: string;
+  focus: string;
+  progressions: ExerciseDto[];
+};
+
+export type TrainingProfileDto = {
+  goal: string;
+  experienceLevel: ExperienceLevelDto;
+  trainingDaysPerWeek: number;
+  preferredSessionMinutes: number;
+  equipment: string[];
+  constraintNotes: string;
+  progressionAggressiveness: ProgressionAggressivenessDto;
+  updatedAt: string;
+};
+
+export type UpdateTrainingProfileRequestDto = {
+  goal: string;
+  experienceLevel: ExperienceLevelDto;
+  trainingDaysPerWeek: number;
+  preferredSessionMinutes: number;
+  equipment: string[];
+  constraintNotes: string;
+  progressionAggressiveness: ProgressionAggressivenessDto;
+};
+
+export type ProgressMetricDto = {
+  label: string;
+  value: string;
+  detail: string;
+};
+
+export type ProgressOverviewDto = {
+  completedSessions: number;
+  completedSets: number;
+  failedSets: number;
+  skippedSets: number;
+  totalCompletedReps: number;
+  adherencePercent: number;
+  streakDays: number;
+  latestClassification: string;
+  recoveryFlag: string;
+  metrics: ProgressMetricDto[];
+};
+
+export type ExerciseProgressDto = {
+  exerciseId: string;
+  exerciseName: string;
+  sessions: number;
+  totalCompletedReps: number;
+  bestSessionReps: number;
+  latestSessionReps: number;
+  previousSessionReps: number;
+  failedSets: number;
+  skippedSets: number;
+  latestTargetText: string;
+  trendText: string;
+};
+
+export type CoachInsightDto = {
+  headline: string;
+  summary: string;
+  nextTargetText: string;
+  profileGoal: string;
+  coachingCues: string[];
+  riskFlags: string[];
+  aiStatus: AiAdviceStatusDto;
+  sessionId?: string;
+  generatedAt: string;
 };
 
 export type PageResponseDto<T> = {

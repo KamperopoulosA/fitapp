@@ -1,5 +1,6 @@
 package com.densitycoach.templates;
 
+import java.util.Arrays;
 import java.util.List;
 import com.densitycoach.progression.ProgressionMode;
 import com.densitycoach.progression.SessionIntent;
@@ -15,6 +16,10 @@ public record TemplateDto(
     int plannedSets,
     String plannedTargetText,
     boolean customTemplate,
+    String routineFolder,
+    List<String> tags,
+    String level,
+    List<String> equipment,
     ProgressionMode progressionMode,
     SessionIntent sessionIntent,
     TemplateTimingDto timing,
@@ -38,11 +43,22 @@ public record TemplateDto(
             .reduce((left, right) -> left + " / " + right)
             .orElse("No planned work"),
         template.isCustomTemplate(),
+        template.getRoutineFolder(),
+        split(template.getTags()),
+        template.getLevel(),
+        split(template.getEquipment()),
         template.getProgressionMode(),
         template.getSessionIntent(),
         new TemplateTimingDto(template.getWorkSeconds(), template.getRestSeconds()),
         exercises.stream().map(TemplateBlockDto::from).toList(),
         exercises.stream().map(TemplateExerciseDto::from).toList()
     );
+  }
+
+  private static List<String> split(String value) {
+    if (value == null || value.isBlank()) {
+      return List.of();
+    }
+    return Arrays.stream(value.split("\\s*,\\s*")).filter(part -> !part.isBlank()).toList();
   }
 }
