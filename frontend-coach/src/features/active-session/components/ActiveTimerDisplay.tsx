@@ -53,7 +53,7 @@ export function ActiveTimerDisplay({
   const isWorkTimeExpired = phase === 'WORK' && remainingSeconds === 0;
   const isRestPhase = phase === 'REST';
   const canSkipRest = isRestPhase && Boolean(nextSet);
-  const phaseLabel = isPaused ? 'PAUSED' : isRestPhase ? 'RESTING' : 'WORK';
+  const phaseLabel = isFinished ? 'READY TO FINISH' : isPaused ? 'PAUSED' : isRestPhase ? 'RESTING' : 'WORK';
 
   useEffect(() => {
     setRemainingSeconds(phase === 'WORK' ? workSeconds : restSeconds);
@@ -150,7 +150,7 @@ export function ActiveTimerDisplay({
 
   return (
     <section className={panelClassName}>
-      <StatusPill label="Current active set" tone="ready" />
+      <StatusPill label={isFinished ? 'All sets logged' : 'Current active set'} tone="ready" />
       <h3 className={headingClassName}>
         {currentSet.exerciseName}
       </h3>
@@ -162,7 +162,7 @@ export function ActiveTimerDisplay({
       </p>
 
       <div className="py-8">
-        <div className="mx-auto mb-4 grid max-w-[420px] grid-cols-2 gap-3">
+        {!isFinished && <div className="mx-auto mb-4 grid max-w-[420px] grid-cols-2 gap-3">
           <button
             className="secondary-button min-h-12"
             type="button"
@@ -178,7 +178,7 @@ export function ActiveTimerDisplay({
           >
             Skip Rest
           </button>
-        </div>
+        </div>}
         <div className="flex justify-center">
           <StatusPill label={phaseLabel} tone={phase === 'WORK' && !isPaused ? 'work' : 'ready'} />
         </div>
@@ -203,7 +203,11 @@ export function ActiveTimerDisplay({
             </p>
           </div>
         </div>
-        {isWorkTimeExpired && (
+        {isFinished ? (
+          <p className="mt-4 rounded-xl bg-[#e8fbf8] px-4 py-3 text-sm font-bold text-[#006f64]">
+            All planned sets are logged. Finish the session to generate your summary and next target.
+          </p>
+        ) : isWorkTimeExpired && (
           <p className="mt-4 rounded-xl bg-[#fff8ec] px-4 py-3 text-sm font-bold text-[#8a5200]">
             Work time is up. Log this set to start rest.
           </p>

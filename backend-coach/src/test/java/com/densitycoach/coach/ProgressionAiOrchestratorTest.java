@@ -7,11 +7,13 @@ import static org.mockito.Mockito.when;
 
 import com.densitycoach.nexttargets.NextTarget;
 import com.densitycoach.nexttargets.NextTargetClassification;
+import com.densitycoach.nexttargets.NextTargetRepository;
 import com.densitycoach.nexttargets.ProgressionDecision;
 import com.densitycoach.profile.TrainingProfile;
 import com.densitycoach.profile.TrainingProfileService;
 import com.densitycoach.progression.SessionIntent;
 import com.densitycoach.sessions.TrainingSession;
+import com.densitycoach.sessions.TrainingSessionRepository;
 import com.densitycoach.templates.IntervalType;
 import java.util.List;
 import java.util.UUID;
@@ -33,12 +35,20 @@ class ProgressionAiOrchestratorTest {
   @Mock
   private TrainingProfileService profileService;
 
+  @Mock
+  private TrainingSessionRepository sessionRepository;
+
+  @Mock
+  private NextTargetRepository nextTargetRepository;
+
   @Test
   void rejectsMedicalAdviceEvenWhenAiIsEnabled() {
-    var orchestrator = new ProgressionAiOrchestrator(aiService, repository, profileService);
+    var orchestrator = new ProgressionAiOrchestrator(aiService, repository, profileService, sessionRepository, nextTargetRepository);
     var userId = UUID.randomUUID();
     var session = session(userId);
     var target = target(session.getId());
+    when(sessionRepository.findById(session.getId())).thenReturn(java.util.Optional.of(session));
+    when(nextTargetRepository.findById(target.getId())).thenReturn(java.util.Optional.of(target));
     when(profileService.getOrCreate(userId)).thenReturn(new TrainingProfile(userId));
     when(aiService.enrich(any())).thenReturn(new AiProgressionAdviceResult(
         AiAdviceStatus.GENERATED,
@@ -63,10 +73,12 @@ class ProgressionAiOrchestratorTest {
 
   @Test
   void storesDisabledFallbackWithoutChangingTargets() {
-    var orchestrator = new ProgressionAiOrchestrator(aiService, repository, profileService);
+    var orchestrator = new ProgressionAiOrchestrator(aiService, repository, profileService, sessionRepository, nextTargetRepository);
     var userId = UUID.randomUUID();
     var session = session(userId);
     var target = target(session.getId());
+    when(sessionRepository.findById(session.getId())).thenReturn(java.util.Optional.of(session));
+    when(nextTargetRepository.findById(target.getId())).thenReturn(java.util.Optional.of(target));
     when(profileService.getOrCreate(userId)).thenReturn(new TrainingProfile(userId));
     when(aiService.enrich(any())).thenReturn(AiProgressionAdviceResult.disabled("disabled", "deterministic", target.getTargetText()));
 

@@ -70,6 +70,7 @@ export function ActiveSessionPage() {
   const visibleLogs = useMemo(() => mergeLogs(logs, offlineLogs), [logs, offlineLogs]);
   const currentSet = plannedSets[currentSetIndex];
   const nextSet = plannedSets[currentSetIndex + 1];
+  const isLastSet = currentSetIndex >= plannedSets.length - 1;
   const isFinished = visibleLogs.length >= plannedSets.length && plannedSets.length > 0;
   const completedCount = visibleLogs.filter((log) => log.status === 'COMPLETED').length;
   const failedCount = visibleLogs.filter((log) => log.status === 'FAILED').length;
@@ -180,7 +181,7 @@ export function ActiveSessionPage() {
     if (isLocalSession(session.id)) {
       setOfflineLogs(queueOfflineSet(session.id, body, currentSet, completedReps, normalizedStatus, loadKg, variationName, usedBodyweightFallback));
       setOfflineMessage('Set saved on device. It will sync when your connection returns.');
-      setPhase('REST');
+      setPhase(isLastSet ? 'WORK' : 'REST');
       setIsPaused(false);
       return;
     }
@@ -196,13 +197,13 @@ export function ActiveSessionPage() {
           usedBodyweightFallback,
           clientRequestId,
         });
-        setPhase('REST');
+        setPhase(isLastSet ? 'WORK' : 'REST');
         setIsPaused(false);
         return;
       }
 
       await logSet.mutateAsync(body);
-      setPhase('REST');
+      setPhase(isLastSet ? 'WORK' : 'REST');
       setIsPaused(false);
     } catch (error) {
       if (!(error instanceof NetworkError) || !session?.id) {
@@ -222,7 +223,7 @@ export function ActiveSessionPage() {
         currentSetLog?.id ? `/api/v1/sessions/${session.id}/sets/${currentSetLog.id}` : undefined,
       ));
       setOfflineMessage('Set saved on device. It will sync when your connection returns.');
-      setPhase('REST');
+      setPhase(isLastSet ? 'WORK' : 'REST');
       setIsPaused(false);
     }
   };

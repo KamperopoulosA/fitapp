@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: density_coach
       POSTGRES_PASSWORD: density_coach
     ports:
-      - "5432:5432"
+      - "15432:5432"
     volumes:
       - density-coach-postgres-data:/var/lib/postgresql/data
     healthcheck:

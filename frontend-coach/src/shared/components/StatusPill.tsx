@@ -14,7 +14,7 @@ type StatusPillProps = {
 
 export function StatusPill({ label, tone = 'muted' }: StatusPillProps) {
   return (
-    <span className={`inline-flex rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.08em] ring-1 ${toneClasses[tone]}`}>
+    <span className={`inline-flex max-w-full rounded-full px-3 py-1.5 text-center text-[11px] font-black uppercase tracking-[0.08em] ring-1 ${toneClasses[tone]}`}>
       {label}
     </span>
   );

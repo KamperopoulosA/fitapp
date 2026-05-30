@@ -1,13 +1,16 @@
 package com.densitycoach.coach;
 
 import com.densitycoach.nexttargets.NextTarget;
+import com.densitycoach.nexttargets.NextTargetRepository;
 import com.densitycoach.profile.TrainingProfileService;
 import com.densitycoach.sessions.SetLogStatus;
 import com.densitycoach.sessions.TrainingSession;
+import com.densitycoach.sessions.TrainingSessionRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.List;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,34 +19,43 @@ public class ProgressionAiOrchestrator {
   private final ProgressionAiService aiService;
   private final AiProgressionAdviceRepository repository;
   private final TrainingProfileService profileService;
+  private final TrainingSessionRepository sessionRepository;
+  private final NextTargetRepository nextTargetRepository;
 
   public ProgressionAiOrchestrator(
       ProgressionAiService aiService,
       AiProgressionAdviceRepository repository,
-      TrainingProfileService profileService
+      TrainingProfileService profileService,
+      TrainingSessionRepository sessionRepository,
+      NextTargetRepository nextTargetRepository
   ) {
     this.aiService = aiService;
     this.repository = repository;
     this.profileService = profileService;
+    this.sessionRepository = sessionRepository;
+    this.nextTargetRepository = nextTargetRepository;
   }
 
+  @Async
   @Transactional
   public void captureAdvice(TrainingSession session, NextTarget nextTarget) {
     if (session.getUserId() == null || session.getId() == null || nextTarget.getId() == null) {
       return;
     }
 
-    var profile = profileService.getOrCreate(session.getUserId());
+    var managedSession = sessionRepository.findById(session.getId()).orElse(session);
+    var managedTarget = nextTargetRepository.findById(nextTarget.getId()).orElse(nextTarget);
+    var profile = profileService.getOrCreate(managedSession.getUserId());
     var context = new ProgressionAiContext(
-        session.getUserId(),
-        session.getId(),
-        nextTarget.getId(),
-        session.getTemplateName(),
-        nextTarget.getTargetText(),
-        nextTarget.getClassification(),
-        nextTarget.getDecision(),
-        nextTarget.getWhyThisTarget(),
-        sessionSignals(session),
+        managedSession.getUserId(),
+        managedSession.getId(),
+        managedTarget.getId(),
+        managedSession.getTemplateName(),
+        managedTarget.getTargetText(),
+        managedTarget.getClassification(),
+        managedTarget.getDecision(),
+        managedTarget.getWhyThisTarget(),
+        sessionSignals(managedSession),
         profile.getGoal(),
         profile.getExperienceLevel(),
         profile.getTrainingDaysPerWeek(),
@@ -57,10 +69,10 @@ public class ProgressionAiOrchestrator {
     var result = aiService.enrich(context);
     var latencyMs = Math.round((System.nanoTime() - started) / 1_000_000.0);
     if (result == null) {
-      result = AiProgressionAdviceResult.error("unknown", "unknown", "Progression AI service returned no advice.", nextTarget.getTargetText());
+      result = AiProgressionAdviceResult.error("unknown", "unknown", "Progression AI service returned no advice.", managedTarget.getTargetText());
     }
-    var status = guardedStatus(result, nextTarget);
-    var acceptedAdjustment = status == AiAdviceStatus.GENERATED && safeAdjustment(result, nextTarget);
+    var status = guardedStatus(result, managedTarget);
+    var acceptedAdjustment = status == AiAdviceStatus.GENERATED && safeAdjustment(result, managedTarget);
 
     repository.save(new AiProgressionAdviceRecord(
         context.userId(),
@@ -71,7 +83,7 @@ public class ProgressionAiOrchestrator {
         hash(context),
         status,
         valueOrDefault(result.summary(), "Deterministic progression is active."),
-        valueOrDefault(result.personalizedExplanation(), nextTarget.getWhyThisTarget()),
+        valueOrDefault(result.personalizedExplanation(), managedTarget.getWhyThisTarget()),
         join(result.coachingCues()),
         join(result.riskFlags()),
         blankToNull(result.suggestedAdjustment()),

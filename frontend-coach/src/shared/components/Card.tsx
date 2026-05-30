@@ -11,12 +11,12 @@ export function Card({ title, eyebrow, action, className = '', children }: CardP
   return (
     <section className={`app-card ${className}`}>
       {(title || eyebrow || action) && (
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
+        <div className="mb-4 flex min-w-0 items-start justify-between gap-3">
+          <div className="min-w-0">
             {eyebrow && <p className="section-kicker">{eyebrow}</p>}
-            {title && <h2 className="mt-1 text-xl font-black text-[#111318]">{title}</h2>}
+            {title && <h2 className="mt-1 break-words text-xl font-black leading-6 text-[#111318]">{title}</h2>}
           </div>
-          {action}
+          {action && <div className="shrink-0">{action}</div>}
         </div>
       )}
       {children}
