@@ -1,15 +1,22 @@
 package com.densitycoach.sessions;
 
 import static org.hamcrest.Matchers.hasSize;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.densitycoach.coach.AiAdviceStatus;
+import com.densitycoach.coach.AiProgressionAdviceResult;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
@@ -23,6 +30,25 @@ import org.springframework.test.web.servlet.MvcResult;
 class SessionCompletionControllerTest {
   @Autowired
   private MockMvc mockMvc;
+
+  @MockBean
+  private com.densitycoach.coach.ProgressionAiService aiService;
+
+  @BeforeEach
+  void stubAiService() {
+    when(aiService.enrich(any())).thenReturn(new AiProgressionAdviceResult(
+        AiAdviceStatus.DISABLED,
+        "test",
+        "deterministic",
+        "AI coach is disabled; deterministic progression is active.",
+        "Use the rules engine target.",
+        java.util.List.of(),
+        java.util.List.of(),
+        null,
+        1.0,
+        null
+    ));
+  }
 
   @Test
   void completesActiveSessionAndReturnsSummary() throws Exception {
@@ -69,6 +95,37 @@ class SessionCompletionControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("COMPLETED"))
         .andExpect(jsonPath("$.completedAt").isNotEmpty());
+  }
+
+  @Test
+  void completionReturnsSummaryWithoutWaitingForSlowAiAdvice() throws Exception {
+    when(aiService.enrich(any())).thenAnswer(invocation -> {
+      Thread.sleep(2000);
+      return new AiProgressionAdviceResult(
+          AiAdviceStatus.GENERATED,
+          "test",
+          "slow-model",
+          "Generated after the summary response.",
+          "Generated after the summary response.",
+          java.util.List.of("Keep the deterministic target."),
+          java.util.List.of(),
+          null,
+          0.8,
+          null
+      );
+    });
+    var session = startSession("pull-a");
+    var sessionId = JsonTestValue.readString(session, "id");
+
+    var started = System.nanoTime();
+    mockMvc.perform(post("/api/v1/sessions/{sessionId}/complete", sessionId)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"rpe\":7,\"jointStress\":\"NONE\",\"energy\":\"NORMAL\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.sessionId").value(sessionId));
+    var elapsedMs = Math.round((System.nanoTime() - started) / 1_000_000.0);
+
+    assertThat(elapsedMs).isLessThan(1500);
   }
 
   @Test

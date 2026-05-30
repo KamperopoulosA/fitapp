@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiErrorCard } from '../../../shared/components/ApiErrorCard';
 import { Card } from '../../../shared/components/Card';
 import { StatusPill } from '../../../shared/components/StatusPill';
-import type { ExerciseDifficultyDto, ExerciseModalityDto } from '../../../shared/api/dtos';
+import type { ExerciseDifficultyDto, ExerciseDto, ExerciseModalityDto } from '../../../shared/api/dtos';
 import { useExercisesQuery, useSkillTracksQuery } from '../hooks';
 
 const modalities: Array<ExerciseModalityDto | 'ALL'> = ['ALL', 'BODYWEIGHT', 'WEIGHTED', 'SKILL', 'INTERVAL'];
@@ -42,16 +43,7 @@ export function ExercisesPage() {
             ) : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
                 {exercises.map((exercise) => (
-                  <article key={exercise.id} className="workout-row items-start">
-                    <div className="min-w-0">
-                      <p className="break-words text-sm font-black leading-5 text-[#111318]">{exercise.name}</p>
-                      <p className="mt-1 break-words text-xs font-semibold leading-4 text-[#686a73]">{exercise.movementFamily} / {exercise.equipment}</p>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap justify-end gap-1">
-                      <StatusPill label={exercise.difficulty} tone="muted" />
-                      {exercise.loadCapable && <StatusPill label="Load" tone="review" />}
-                    </div>
-                  </article>
+                  <ExerciseCatalogItemCard key={exercise.id} exercise={exercise} />
                 ))}
               </div>
             )}
@@ -101,6 +93,21 @@ export function ExercisesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export function ExerciseCatalogItemCard({ exercise }: { exercise: ExerciseDto }) {
+  return (
+    <Link to={`/exercises/${exercise.id}`} className="workout-row items-start">
+      <div className="min-w-0">
+        <p className="break-words text-sm font-black leading-5 text-[#111318]">{exercise.name}</p>
+        <p className="mt-1 break-words text-xs font-semibold leading-4 text-[#686a73]">{exercise.movementFamily} / {exercise.equipment}</p>
+      </div>
+      <div className="flex shrink-0 flex-wrap justify-end gap-1">
+        <StatusPill label={exercise.difficulty} tone="muted" />
+        {exercise.loadCapable && <StatusPill label="Load" tone="review" />}
+      </div>
+    </Link>
   );
 }
 

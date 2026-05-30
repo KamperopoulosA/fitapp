@@ -12,7 +12,7 @@ export type ExerciseModalityDto = 'BODYWEIGHT' | 'WEIGHTED' | 'SKILL' | 'INTERVA
 export type ExerciseDifficultyDto = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type ExperienceLevelDto = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type ProgressionAggressivenessDto = 'CONSERVATIVE' | 'BALANCED' | 'AGGRESSIVE';
-export type AiAdviceStatusDto = 'DISABLED' | 'GENERATED' | 'FALLBACK' | 'REJECTED' | 'ERROR';
+export type AiAdviceStatusDto = 'DISABLED' | 'PENDING' | 'GENERATED' | 'FALLBACK' | 'REJECTED' | 'ERROR';
 
 export type TemplateDto = {
   id: string;

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { listExercises, listSkillTracks } from './exercisesApi';
+import { getExercise, listExercises, listSkillTracks } from './exercisesApi';
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: {
@@ -34,5 +34,13 @@ describe('exercise catalog api', () => {
     const [url] = vi.mocked(fetch).mock.calls[0] ?? [];
 
     expect(url).toBe('/api/v1/skills/tracks');
+  });
+
+  it('requests one exercise for the detail route', async () => {
+    await getExercise('ring-row');
+
+    const [url] = vi.mocked(fetch).mock.calls[0] ?? [];
+
+    expect(url).toBe('/api/v1/exercises/ring-row');
   });
 });

@@ -9,11 +9,13 @@ import { SessionTotalsCard } from '../components/SessionTotalsCard';
 import { SetResultList } from '../components/SetResultList';
 import { useSessionSummaryQuery } from '../hooks';
 import { toSessionResult } from '../mappers';
+import { useSessionCoachInsightQuery } from '../../coach/hooks';
 
 export function SessionSummaryPage() {
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get('sessionId');
   const summaryQuery = useSessionSummaryQuery(sessionId);
+  const coachInsightQuery = useSessionCoachInsightQuery(sessionId);
 
   if (!sessionId) {
     return (
@@ -59,6 +61,25 @@ export function SessionSummaryPage() {
       </div>
 
       <NextTargetResultCard result={result.nextTarget} />
+      {coachInsightQuery.data && (
+        <Card
+          title={coachInsightQuery.data.headline}
+          action={<StatusPill label={coachInsightQuery.data.aiStatus} tone={coachInsightQuery.data.aiStatus === 'GENERATED' ? 'ready' : 'review'} />}
+        >
+          <div className="space-y-4">
+            {coachInsightQuery.data.aiStatus === 'PENDING' && (
+              <p className="rounded-lg bg-[#eef0ff] px-4 py-3 text-sm font-bold text-[#303a8f]">
+                Coach insight is generating in the background. Your deterministic target is ready now.
+              </p>
+            )}
+            <p className="text-base font-bold leading-7 text-[#30323b]">{coachInsightQuery.data.summary}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SummaryList title="Cues" items={coachInsightQuery.data.coachingCues} empty="No extra cues yet." />
+              <SummaryList title="Flags" items={coachInsightQuery.data.riskFlags} empty="No active flags." />
+            </div>
+          </div>
+        </Card>
+      )}
       {result.exerciseTargets.length > 0 && (
         <Card title="Per-exercise next targets">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -118,6 +139,19 @@ export function SessionSummaryPage() {
           View History
         </Link>
       </div>
+    </div>
+  );
+}
+
+function SummaryList({ title, items, empty }: { title: string; items: string[]; empty: string }) {
+  return (
+    <div className="rounded-lg border border-[#d9dde2] bg-[#f8faf8] p-4">
+      <p className="text-xs font-black uppercase tracking-[0.14em] text-[#58716c]">{title}</p>
+      <ul className="mt-3 space-y-2 text-sm font-semibold text-[#30323b]">
+        {(items.length > 0 ? items : [empty]).map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ApiErrorCard } from '../../../shared/components/ApiErrorCard';
 import { Card } from '../../../shared/components/Card';
 import { StatusPill } from '../../../shared/components/StatusPill';
@@ -48,6 +49,11 @@ export function ProgressPage() {
 
           <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
             <Card title="Readiness mix" action={<StatusPill label={overview?.latestClassification ?? 'NO_DATA'} tone="muted" />}>
+              <p className="mb-4 rounded-lg bg-[#f8faf8] px-4 py-3 text-sm font-bold leading-6 text-[#30323b]">
+                {overview?.completedSessions
+                  ? `${overview.completedSessions} completed sessions, ${overview.completedSets} completed sets, and ${overview.adherencePercent}% logging adherence.`
+                  : 'Complete a routine to start building readiness and adherence signals.'}
+              </p>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Metric label="Done" value={overview?.completedSets ?? 0} />
                 <Metric label="Failed" value={overview?.failedSets ?? 0} />
@@ -59,6 +65,9 @@ export function ProgressPage() {
                   style={{ width: `${Math.min(overview?.adherencePercent ?? 0, 100)}%` }}
                 />
               </div>
+              <p className="mt-3 text-sm font-semibold leading-6 text-[#686a73]">
+                Recovery: {overview?.recoveryFlag ?? 'Loading'} / Latest target classification: {overview?.latestClassification ?? 'NO_DATA'}
+              </p>
             </Card>
 
             <Card title="Exercise trend" action={<StatusPill label="Per exercise" tone="review" />}>
@@ -84,6 +93,9 @@ export function ProgressPage() {
                   <p className="sm:col-span-3 rounded-lg bg-[#f8faf8] px-4 py-3 text-sm font-bold text-[#30323b]">
                     {exerciseProgressQuery.data.trendText} / next: {exerciseProgressQuery.data.latestTargetText}
                   </p>
+                  <Link className="secondary-button sm:col-span-3" to={`/exercises/${exerciseProgressQuery.data.exerciseId}`}>
+                    Open Exercise Detail
+                  </Link>
                 </div>
               ) : null}
             </Card>

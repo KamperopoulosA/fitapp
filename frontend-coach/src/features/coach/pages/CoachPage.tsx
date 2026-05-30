@@ -43,6 +43,11 @@ export function CoachPage() {
   }, [profileQuery.data]);
 
   const insight = insightQuery.data;
+  const coachTone = insight?.aiStatus === 'GENERATED'
+    ? 'ready'
+    : insight?.aiStatus === 'ERROR' || insight?.aiStatus === 'REJECTED'
+    ? 'work'
+    : 'review';
 
   return (
     <div className="space-y-6">
@@ -51,16 +56,21 @@ export function CoachPage() {
           <p className="section-kicker">Coach</p>
           <h2 className="page-title">Private AI-ready progression</h2>
         </div>
-        <StatusPill label={insight?.aiStatus ?? 'Loading'} tone={insight?.aiStatus === 'GENERATED' ? 'ready' : 'review'} />
+        <StatusPill label={insight?.aiStatus ?? 'Loading'} tone={coachTone} />
       </div>
 
       {insightQuery.isError ? (
         <ApiErrorCard title="Coach unavailable" message={insightQuery.error.message} actionHref="/today" />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-          <Card title={insight?.headline ?? 'Coach insight'} action={<StatusPill label={insight?.aiStatus ?? 'Loading'} tone="muted" />}>
+          <Card title={insight?.headline ?? 'Coach insight'} action={<StatusPill label={insight?.aiStatus ?? 'Loading'} tone={coachTone} />}>
             {insight ? (
               <div className="space-y-4">
+                {insight.aiStatus === 'PENDING' && (
+                  <p className="rounded-lg bg-[#eef0ff] px-4 py-3 text-sm font-bold text-[#303a8f]">
+                    Coach insight is generating. This card refreshes automatically while the deterministic target is ready to use.
+                  </p>
+                )}
                 <p className="text-lg font-black leading-7 text-[#111318]">{insight.summary}</p>
                 <div className="rounded-lg bg-[#f8faf8] p-4">
                   <p className="text-xs font-black uppercase tracking-[0.14em] text-[#58716c]">Next target</p>
@@ -168,6 +178,16 @@ export function CoachPage() {
                 <button className="primary-button w-full" disabled={updateProfile.isPending} type="submit">
                   {updateProfile.isPending ? 'Saving...' : 'Save Profile'}
                 </button>
+                {updateProfile.isSuccess && (
+                  <p className="rounded-lg bg-[#e8fbf8] px-4 py-3 text-sm font-bold text-[#006f64]">
+                    Training profile saved for future coach insights.
+                  </p>
+                )}
+                {updateProfile.isError && (
+                  <p className="rounded-lg bg-rose-50 px-4 py-3 text-sm font-bold text-rose-700">
+                    {updateProfile.error.message}
+                  </p>
+                )}
               </form>
             )}
           </Card>

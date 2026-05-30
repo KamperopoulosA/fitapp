@@ -9,6 +9,7 @@ import com.densitycoach.sessions.TrainingSessionRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,19 +21,22 @@ public class CoachService {
   private final NextTargetService nextTargetService;
   private final TrainingProfileService profileService;
   private final CurrentUser currentUser;
+  private final boolean aiEnabled;
 
   public CoachService(
       AiProgressionAdviceRepository adviceRepository,
       TrainingSessionRepository sessionRepository,
       NextTargetService nextTargetService,
       TrainingProfileService profileService,
-      CurrentUser currentUser
+      CurrentUser currentUser,
+      @Value("${density.ai.enabled:false}") boolean aiEnabled
   ) {
     this.adviceRepository = adviceRepository;
     this.sessionRepository = sessionRepository;
     this.nextTargetService = nextTargetService;
     this.profileService = profileService;
     this.currentUser = currentUser;
+    this.aiEnabled = aiEnabled;
   }
 
   @Transactional
@@ -86,6 +90,20 @@ public class CoachService {
       );
     }
 
+    if (aiEnabled) {
+      return new CoachInsightDto(
+          "Coach insight generating",
+          "Your summary and next target are ready. The private AI coach is preparing personalized cues in the background.",
+          target.getTargetText(),
+          profileGoal,
+          List.of("Refresh will update this card when the coach insight is ready.", "Use the deterministic target while the AI layer finishes."),
+          target.getSafetyNote() == null ? List.of() : List.of(target.getSafetyNote()),
+          AiAdviceStatus.PENDING,
+          session.getId(),
+          target.getCreatedAt()
+      );
+    }
+
     return new CoachInsightDto(
         "Rules engine coach note",
         target.getWhyThisTarget(),
@@ -101,6 +119,7 @@ public class CoachService {
 
   private String headlineFor(AiAdviceStatus status) {
     return switch (status) {
+      case PENDING -> "Coach insight generating";
       case GENERATED -> "Coach insight";
       case REJECTED -> "Coach insight guarded";
       case ERROR -> "AI unavailable";

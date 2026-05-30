@@ -255,9 +255,9 @@ export function ActiveSessionPage() {
     }
 
     try {
-      await completeSession.mutateAsync(body);
+      const summary = await completeSession.mutateAsync(body);
       setCompletionQueued(false);
-      navigate(`/sessions/summary?sessionId=${session.id}`);
+      navigate(`/sessions/summary?sessionId=${summary.sessionId ?? session.id}`);
     } catch (error) {
       if (!(error instanceof NetworkError)) {
         throw error;
@@ -337,7 +337,12 @@ export function ActiveSessionPage() {
         skippedCount={skippedCount}
       />
 
-      <Card title="Finish inputs" action={<StatusPill label="Progression" tone="review" />}>
+      <Card title="Finish inputs" action={<StatusPill label={isFinished ? 'Ready' : 'Progression'} tone={isFinished ? 'ready' : 'review'} />}>
+        {isFinished && (
+          <p className="mb-4 rounded-lg bg-[#e8fbf8] px-4 py-3 text-sm font-bold text-[#006f64]">
+            All planned sets are logged. Finish now to save the session summary and generate the next target.
+          </p>
+        )}
         <label className="block text-sm font-semibold text-slate-700" htmlFor="session-rpe">
           RPE
         </label>
@@ -392,7 +397,7 @@ export function ActiveSessionPage() {
       </Card>
 
       <button
-        className="secondary-button w-full"
+        className={isFinished ? 'primary-button w-full' : 'secondary-button w-full'}
         type="button"
         onClick={finishSession}
         disabled={completeSession.isPending || completionQueued}

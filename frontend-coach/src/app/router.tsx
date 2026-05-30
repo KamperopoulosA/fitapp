@@ -11,6 +11,7 @@ import { TemplatesPage } from '../features/templates/pages/TemplatesPage';
 import { TodayPage } from '../features/today/pages/TodayPage';
 import { AdminPage } from '../features/admin/AdminPage';
 import { CoachPage } from '../features/coach/pages/CoachPage';
+import { ExerciseDetailPage } from '../features/exercises/pages/ExerciseDetailPage';
 import { ExercisesPage } from '../features/exercises/pages/ExercisesPage';
 import { LogPage } from '../features/log/pages/LogPage';
 import { ProgressPage } from '../features/progress/pages/ProgressPage';
@@ -28,6 +29,7 @@ export const router = createBrowserRouter([
       { path: 'templates', element: <TemplatesPage />, errorElement: <RouteErrorPage /> },
       { path: 'routines', element: <TemplatesPage />, errorElement: <RouteErrorPage /> },
       { path: 'exercises', element: <ExercisesPage />, errorElement: <RouteErrorPage /> },
+      { path: 'exercises/:exerciseId', element: <ExerciseDetailPage />, errorElement: <RouteErrorPage /> },
       { path: 'progress', element: <ProgressPage />, errorElement: <RouteErrorPage /> },
       { path: 'coach', element: <CoachPage />, errorElement: <RouteErrorPage /> },
       { path: 'sessions/new', element: <ActiveSessionPage />, errorElement: <RouteErrorPage /> },

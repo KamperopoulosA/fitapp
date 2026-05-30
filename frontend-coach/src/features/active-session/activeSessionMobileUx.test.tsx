@@ -2,6 +2,7 @@ import { act, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SetLogger } from './components/SetLogger';
+import { ActiveTimerDisplay } from './components/ActiveTimerDisplay';
 import type { PlannedSet } from './types';
 import type { WorkoutSuggestion } from './components/WorkoutSuggestionCard';
 
@@ -102,6 +103,29 @@ describe('active session mobile input UX', () => {
 
     expect(Boolean(hitPosition & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
     expect(Boolean(suggestionPosition & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
+
+  it('hides rest controls when every planned set is logged', () => {
+    const view = render(
+      <ActiveTimerDisplay
+        currentSet={plannedSet}
+        currentSetIndex={19}
+        totalSets={20}
+        phase="WORK"
+        workSeconds={15}
+        restSeconds={15}
+        isFinished
+        isPaused={false}
+        isSoundEnabled={false}
+        onRestComplete={() => undefined}
+        onSkipRest={() => undefined}
+        onSoundEnabledChange={() => undefined}
+        onTogglePaused={() => undefined}
+      />,
+    );
+
+    expect(view.textContent).toContain('All planned sets are logged');
+    expect([...view.querySelectorAll('button')].some((button) => button.textContent?.includes('Skip Rest'))).toBe(false);
   });
 });
 

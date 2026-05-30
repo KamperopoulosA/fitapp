@@ -10,9 +10,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @Service
 public class ProgressionAiOrchestrator {
@@ -21,30 +25,42 @@ public class ProgressionAiOrchestrator {
   private final TrainingProfileService profileService;
   private final TrainingSessionRepository sessionRepository;
   private final NextTargetRepository nextTargetRepository;
+  private final ApplicationEventPublisher eventPublisher;
 
   public ProgressionAiOrchestrator(
       ProgressionAiService aiService,
       AiProgressionAdviceRepository repository,
       TrainingProfileService profileService,
       TrainingSessionRepository sessionRepository,
-      NextTargetRepository nextTargetRepository
+      NextTargetRepository nextTargetRepository,
+      ApplicationEventPublisher eventPublisher
   ) {
     this.aiService = aiService;
     this.repository = repository;
     this.profileService = profileService;
     this.sessionRepository = sessionRepository;
     this.nextTargetRepository = nextTargetRepository;
+    this.eventPublisher = eventPublisher;
   }
 
-  @Async
-  @Transactional
   public void captureAdvice(TrainingSession session, NextTarget nextTarget) {
     if (session.getUserId() == null || session.getId() == null || nextTarget.getId() == null) {
       return;
     }
 
-    var managedSession = sessionRepository.findById(session.getId()).orElse(session);
-    var managedTarget = nextTargetRepository.findById(nextTarget.getId()).orElse(nextTarget);
+    eventPublisher.publishEvent(new ProgressionAiAdviceRequested(session.getId(), nextTarget.getId()));
+  }
+
+  @Async
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
+  @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+  public void handleAdviceRequested(ProgressionAiAdviceRequested event) {
+    var managedSession = sessionRepository.findById(event.sessionId()).orElse(null);
+    var managedTarget = nextTargetRepository.findById(event.nextTargetId()).orElse(null);
+    if (managedSession == null || managedTarget == null || managedSession.getUserId() == null) {
+      return;
+    }
+
     var profile = profileService.getOrCreate(managedSession.getUserId());
     var context = new ProgressionAiContext(
         managedSession.getUserId(),

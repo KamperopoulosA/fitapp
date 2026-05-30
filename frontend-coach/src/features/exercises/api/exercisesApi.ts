@@ -18,6 +18,10 @@ export function listExercises(filters: ExerciseFilters = {}) {
   return apiRequest<ExerciseDto[]>(`/api/v1/exercises${query ? `?${query}` : ''}`);
 }
 
+export function getExercise(exerciseId: string) {
+  return apiRequest<ExerciseDto>(`/api/v1/exercises/${exerciseId}`);
+}
+
 export function listSkillTracks() {
   return apiRequest<SkillTrackDto[]>('/api/v1/skills/tracks');
 }
