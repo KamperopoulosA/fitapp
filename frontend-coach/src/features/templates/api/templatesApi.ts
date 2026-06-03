@@ -1,14 +1,25 @@
 import { apiRequest } from '../../../shared/api/client';
 import { isDevTrustedAuthSession } from '../../../shared/auth/authStorage';
 import type { TemplateDto } from '../../../shared/api/dtos';
+import { cacheTemplates, getCachedTemplates } from '../../../shared/offline/offlineDb';
 import { listOfflineTemplates, saveDevOfflineTemplate } from '../../../shared/offline/offlineSessions';
+import { NetworkError } from '../../../shared/offline/workoutQueue';
 import type { TemplateExercise, WorkoutTemplate } from '../types';
 import { mockTemplates } from './mockTemplates';
 
 export function listTemplates() {
   return apiRequest<TemplateDto[]>('/api/v1/templates')
-    .then((templates) => templates.map(toWorkoutTemplate))
-    .catch((error) => {
+    .then((templates) => {
+      void cacheTemplates(templates);
+      return templates.map(toWorkoutTemplate);
+    })
+    .catch(async (error) => {
+      if (error instanceof NetworkError) {
+        const cached = await getCachedTemplates();
+        if (cached.length > 0) {
+          return cached.map(toWorkoutTemplate);
+        }
+      }
       if (isDevTrustedAuthSession()) {
         return mergeTemplates(mockTemplates, listOfflineTemplates().map(toWorkoutTemplate));
       }
@@ -19,7 +30,13 @@ export function listTemplates() {
 export function getTemplate(templateId: string) {
   return apiRequest<TemplateDto>(`/api/v1/templates/${templateId}`)
     .then(toWorkoutTemplate)
-    .catch((error) => {
+    .catch(async (error) => {
+      if (error instanceof NetworkError) {
+        const cached = (await getCachedTemplates()).find((template) => template.id === templateId);
+        if (cached) {
+          return toWorkoutTemplate(cached);
+        }
+      }
       if (isDevTrustedAuthSession()) {
         const template = mergeTemplates(mockTemplates, listOfflineTemplates().map(toWorkoutTemplate))
           .find((mockTemplate) => mockTemplate.id === templateId);

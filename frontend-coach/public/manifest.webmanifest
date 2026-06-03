@@ -1,0 +1,8 @@
+{
+  "name": "Density Coach",
+  "short_name": "Density Coach",
+  "start_url": "/today",
+  "display": "standalone",
+  "background_color": "#f8faf8",
+  "theme_color": "#111318"
+}

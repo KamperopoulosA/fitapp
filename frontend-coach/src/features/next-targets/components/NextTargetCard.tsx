@@ -18,6 +18,9 @@ export function NextTargetCard({ target }: NextTargetCardProps) {
         <div className="dark-card">
           <p className="section-kicker text-[#8ff2e8]">Next session target</p>
           <p className="mt-4 text-4xl font-black leading-tight text-white sm:text-5xl">{target.target}</p>
+          <p className="mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-black uppercase tracking-[0.12em] text-[#8ff2e8]">
+            {target.decisionSource === 'AI_ENHANCED' ? 'AI-enhanced' : target.decisionSource.replace('AI_', 'AI ').toLowerCase()}
+          </p>
         </div>
         {target.exerciseTargets.length > 0 && (
           <div className="grid gap-2">

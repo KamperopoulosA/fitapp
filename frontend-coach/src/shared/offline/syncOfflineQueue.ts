@@ -1,11 +1,25 @@
-import { apiRequest } from '../api/client';
+import { ApiError } from '../api/client';
 import { isDevTrustedAuthSession } from '../auth/authStorage';
-import { listOfflineEvents, replaceOfflineEvents, type OfflineWorkoutEvent, type SyncStatus } from './workoutQueue';
+import {
+  getIdMapRecord,
+  getSyncMeta,
+  listOfflineMutations,
+  removeOfflineMutations,
+  saveBootstrapSnapshot,
+  saveIdMapping,
+  saveSyncMeta,
+} from './offlineDb';
+import { getSyncBootstrap, postSyncMutations } from './syncApi';
+import {
+  listOfflineEvents,
+  offlineEventToSyncMutation,
+  replaceOfflineEvents,
+  type SyncStatus,
+} from './workoutQueue';
 
 type SyncListener = (status: SyncStatus) => void;
 
 const listeners = new Set<SyncListener>();
-const SESSION_ID_MAP_KEY = 'densityCoach.offlineSessionIdMap';
 let syncing = false;
 
 export function subscribeToSyncStatus(listener: SyncListener) {
@@ -26,55 +40,68 @@ export async function syncOfflineQueue() {
     return;
   }
 
-  const events = listOfflineEvents();
-  if (events.length === 0) {
+  const mutations = await queuedMutations();
+  if (mutations.length === 0) {
+    await refreshBootstrapCache();
     emitSyncStatus('Synced');
     return;
   }
 
   syncing = true;
   emitSyncStatus('Syncing');
-  const remaining: OfflineWorkoutEvent[] = [];
-  const sessionIdMap = restoreSessionIdMap();
-
-  for (let index = 0; index < events.length; index += 1) {
-    const event = events[index];
-    const path = resolveLocalSessionPath(event.path, sessionIdMap);
-    try {
-      const response = await apiRequest<{ id?: string }>(path, {
-        method: event.method,
-        body: JSON.stringify(event.body),
-      });
-      if (event.mapsLocalSession && event.localSessionId && response.id) {
-        sessionIdMap.set(event.localSessionId, response.id);
-        persistSessionIdMap(sessionIdMap);
-      }
-    } catch {
-      remaining.push(...events.slice(index));
-      break;
-    }
-  }
-
-  replaceOfflineEvents(remaining);
-  emitSyncStatus(remaining.length === 0 ? 'Synced' : 'Sync failed');
-  syncing = false;
-}
-
-function resolveLocalSessionPath(path: string, sessionIdMap: Map<string, string>) {
-  for (const [localSessionId, serverSessionId] of sessionIdMap) {
-    path = path.replace(localSessionId, serverSessionId);
-  }
-  return path;
-}
-
-function restoreSessionIdMap() {
   try {
-    return new Map<string, string>(JSON.parse(localStorage.getItem(SESSION_ID_MAP_KEY) ?? '[]') as Array<[string, string]>);
-  } catch {
-    return new Map<string, string>();
+    const result = await postSyncMutations({
+      mutations,
+      idMap: await getIdMapRecord(),
+    });
+    for (const mapping of result.mappings) {
+      await saveIdMapping(mapping.localId, mapping.serverId);
+    }
+    const removableIds = result.results
+      .filter((item) => item.status === 'APPLIED' || item.status === 'DUPLICATE')
+      .map((item) => item.clientMutationId);
+    await removeOfflineMutations(removableIds);
+    removeLegacyEvents(removableIds);
+    await saveSyncMeta({ syncCursor: result.syncCursor, lastSyncAt: new Date().toISOString(), lastError: undefined });
+    if (result.conflicts.length > 0) {
+      emitSyncStatus('Conflict');
+      return;
+    }
+    await refreshBootstrapCache();
+    emitSyncStatus('Synced');
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      emitSyncStatus('Needs login');
+      await saveSyncMeta({ lastError: 'Needs login' });
+      return;
+    }
+    emitSyncStatus('Sync failed');
+    await saveSyncMeta({ lastError: error instanceof Error ? error.message : 'Sync failed' });
+  } finally {
+    syncing = false;
   }
 }
 
-function persistSessionIdMap(sessionIdMap: Map<string, string>) {
-  localStorage.setItem(SESSION_ID_MAP_KEY, JSON.stringify([...sessionIdMap.entries()]));
+async function queuedMutations() {
+  const durableMutations = await listOfflineMutations();
+  if (durableMutations.length > 0) {
+    return durableMutations;
+  }
+  return listOfflineEvents()
+    .map(offlineEventToSyncMutation)
+    .filter((event): event is NonNullable<typeof event> => Boolean(event));
+}
+
+async function refreshBootstrapCache() {
+  const meta = await getSyncMeta();
+  const snapshot = await getSyncBootstrap();
+  await saveBootstrapSnapshot({ ...snapshot, syncCursor: snapshot.syncCursor ?? meta?.syncCursor ?? new Date().toISOString() });
+}
+
+function removeLegacyEvents(ids: string[]) {
+  if (ids.length === 0) {
+    return;
+  }
+  const removable = new Set(ids);
+  replaceOfflineEvents(listOfflineEvents().filter((event) => !removable.has(event.id)));
 }

@@ -1,9 +1,25 @@
 import { apiRequest } from '../../../shared/api/client';
 import type { NextTargetDto } from '../../../shared/api/dtos';
+import { cacheLatestNextTarget, getCachedLatestNextTarget } from '../../../shared/offline/offlineDb';
+import { NetworkError } from '../../../shared/offline/workoutQueue';
 import type { NextTarget } from '../types';
 
 export function getLatestNextTarget() {
-  return apiRequest<NextTargetDto>('/api/v1/next-targets/latest').then(toNextTarget);
+  return apiRequest<NextTargetDto>('/api/v1/next-targets/latest')
+    .then((target) => {
+      void cacheLatestNextTarget(target);
+      return toNextTarget(target);
+    })
+    .catch(async (error) => {
+      if (!(error instanceof NetworkError)) {
+        throw error;
+      }
+      const cached = await getCachedLatestNextTarget();
+      if (!cached) {
+        throw error;
+      }
+      return toNextTarget(cached);
+    });
 }
 
 export function toNextTarget(target: NextTargetDto): NextTarget {
@@ -12,6 +28,7 @@ export function toNextTarget(target: NextTargetDto): NextTarget {
     exercise: target.exerciseName,
     classification: target.classification,
     decision: target.decision,
+    decisionSource: target.decisionSource ?? 'DETERMINISTIC',
     target: target.targetText,
     progressionLever: target.progressionLever,
     explanation: target.explanation,

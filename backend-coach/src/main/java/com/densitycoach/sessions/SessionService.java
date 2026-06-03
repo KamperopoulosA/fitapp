@@ -5,6 +5,7 @@ import com.densitycoach.common.errors.NotFoundException;
 import com.densitycoach.common.errors.ValidationException;
 import com.densitycoach.common.api.PageResponse;
 import com.densitycoach.auth.CurrentUser;
+import com.densitycoach.coach.ProgressionAiDecisionEnhancer;
 import com.densitycoach.coach.ProgressionAiOrchestrator;
 import com.densitycoach.nexttargets.NextTargetService;
 import com.densitycoach.progression.ProgressionEngine;
@@ -28,6 +29,7 @@ public class SessionService {
   private final NextTargetService nextTargetService;
   private final SessionSummaryService summaryService;
   private final ProgressionEngine progressionEngine;
+  private final ProgressionAiDecisionEnhancer progressionAiDecisionEnhancer;
   private final ProgressionAiOrchestrator progressionAiOrchestrator;
   private final CurrentUser currentUser;
 
@@ -37,6 +39,7 @@ public class SessionService {
       NextTargetService nextTargetService,
       SessionSummaryService summaryService,
       ProgressionEngine progressionEngine,
+      ProgressionAiDecisionEnhancer progressionAiDecisionEnhancer,
       ProgressionAiOrchestrator progressionAiOrchestrator,
       CurrentUser currentUser
   ) {
@@ -45,6 +48,7 @@ public class SessionService {
     this.nextTargetService = nextTargetService;
     this.summaryService = summaryService;
     this.progressionEngine = progressionEngine;
+    this.progressionAiDecisionEnhancer = progressionAiDecisionEnhancer;
     this.progressionAiOrchestrator = progressionAiOrchestrator;
     this.currentUser = currentUser;
   }
@@ -188,7 +192,9 @@ public class SessionService {
     }
     ensureActive(session);
     session.complete(request.rpe(), request.jointStress(), request.energy(), request.difficulty(), request.notes());
-    var nextTarget = nextTargetService.save(progressionEngine.generateNextTarget(session), session);
+    var enhancedTarget = progressionAiDecisionEnhancer.enhance(session, progressionEngine.generateNextTarget(session));
+    var nextTarget = nextTargetService.save(enhancedTarget.target(), session);
+    progressionAiOrchestrator.captureDecisionAudit(session, nextTarget, enhancedTarget.decision(), enhancedTarget.contextHash(), enhancedTarget.latencyMs());
     progressionAiOrchestrator.captureAdvice(session, nextTarget);
     return summaryService.summarize(session, nextTarget);
   }

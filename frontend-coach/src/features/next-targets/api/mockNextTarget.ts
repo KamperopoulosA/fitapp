@@ -5,6 +5,7 @@ export const mockLatestNextTarget: NextTarget = {
   exercise: 'Pull-Up',
   classification: 'NORMAL',
   decision: 'PROGRESS',
+  decisionSource: 'DETERMINISTIC',
   target: '10 rounds at 5 reps EMOM',
   progressionLever: 'Add 1 rep per round',
   explanation: 'Last session completed every planned set with steady effort. Increase the target while keeping the interval fixed.',

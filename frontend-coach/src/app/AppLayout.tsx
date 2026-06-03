@@ -65,12 +65,15 @@ export function AppLayout() {
                 </span>
               )}
               <button
-                className="min-h-10 w-fit rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-xs font-black text-[#30323b]"
+                className="min-h-10 w-fit rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-left text-xs font-black text-[#30323b]"
                 type="button"
                 onClick={() => void offlineSync.syncNow()}
+                title={offlineSync.lastError ? `Last sync error: ${offlineSync.lastError}` : offlineSync.lastSyncAt ? `Last sync: ${offlineSync.lastSyncAt}` : 'Sync Center'}
               >
-                {offlineSync.status}
-                {offlineSync.queuedCount > 0 ? ` (${offlineSync.queuedCount})` : ''}
+                <span className="block">Sync Center: {offlineSync.status}</span>
+                <span className="block text-[10px] text-[#686a73]">
+                  {offlineSync.queuedCount > 0 ? `${offlineSync.queuedCount} queued` : offlineSync.lastSyncAt ? `Last ${new Date(offlineSync.lastSyncAt).toLocaleTimeString()}` : 'Ready'}
+                </span>
               </button>
               {auth.devTrusted && (
                 <button

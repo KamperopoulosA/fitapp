@@ -4,8 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.densitycoach.coach.AiProgressionDecisionResult;
+import com.densitycoach.coach.EnhancedProgressionTarget;
+import com.densitycoach.coach.ProgressionAiDecisionEnhancer;
 import com.densitycoach.nexttargets.NextTarget;
 import com.densitycoach.nexttargets.NextTargetClassification;
+import com.densitycoach.nexttargets.NextTargetDecisionSource;
 import com.densitycoach.nexttargets.NextTargetDto;
 import com.densitycoach.nexttargets.NextTargetService;
 import com.densitycoach.progression.ProgressionEngine;
@@ -38,6 +42,9 @@ class SessionServiceTest {
 
   @Mock
   private ProgressionEngine progressionEngine;
+
+  @Mock
+  private ProgressionAiDecisionEnhancer progressionAiDecisionEnhancer;
 
   @Mock
   private ProgressionAiOrchestrator progressionAiOrchestrator;
@@ -85,6 +92,12 @@ class SessionServiceTest {
 
     when(sessionRepository.findById(sessionId)).thenReturn(java.util.Optional.of(session));
     when(progressionEngine.generateNextTarget(session)).thenReturn(nextTarget);
+    when(progressionAiDecisionEnhancer.enhance(session, nextTarget)).thenReturn(new EnhancedProgressionTarget(
+        nextTarget,
+        AiProgressionDecisionResult.deterministic("disabled", "deterministic-fallback", "AI disabled"),
+        "context-hash",
+        0
+    ));
     when(nextTargetService.save(nextTarget, session)).thenReturn(nextTarget);
     when(summaryService.summarize(session, nextTarget)).thenReturn(summary);
 
@@ -97,6 +110,13 @@ class SessionServiceTest {
     assertThat(session.getNotes()).isEqualTo("Faded late");
     verify(progressionEngine).generateNextTarget(session);
     verify(nextTargetService).save(nextTarget, session);
+    verify(progressionAiOrchestrator).captureDecisionAudit(
+        session,
+        nextTarget,
+        AiProgressionDecisionResult.deterministic("disabled", "deterministic-fallback", "AI disabled"),
+        "context-hash",
+        0
+    );
     verify(progressionAiOrchestrator).captureAdvice(session, nextTarget);
     verify(summaryService).summarize(session, nextTarget);
   }

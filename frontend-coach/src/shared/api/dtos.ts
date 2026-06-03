@@ -5,6 +5,7 @@ export type SessionStatusDto = 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
 export type SetLogStatusDto = 'COMPLETED' | 'FAILED' | 'SKIPPED';
 export type NextTargetClassificationDto = 'EASY' | 'NORMAL' | 'HARD' | 'FAILED' | 'DELOAD';
 export type ProgressionDecisionDto = 'REPEAT' | 'PROGRESS' | 'DELOAD' | 'CHANGE_VARIATION' | 'REDUCE_LOAD';
+export type NextTargetDecisionSourceDto = 'DETERMINISTIC' | 'AI_ENHANCED' | 'AI_TIMEOUT' | 'AI_REJECTED' | 'AI_ERROR';
 export type JointStressDto = 'NONE' | 'MILD' | 'HIGH';
 export type EnergyLevelDto = 'LOW' | 'NORMAL' | 'HIGH';
 export type ProgressionModeDto = 'VOLUME_FIRST' | 'REPS_FIRST' | 'LOAD_FIRST' | 'DENSITY_FIRST' | 'MAINTENANCE';
@@ -122,6 +123,7 @@ export type NextTargetDto = {
   exerciseName: string;
   classification: NextTargetClassificationDto;
   decision: ProgressionDecisionDto;
+  decisionSource: NextTargetDecisionSourceDto;
   targetText: string;
   progressionLever: string;
   explanation: string;
@@ -375,6 +377,69 @@ export type CoachInsightDto = {
   aiStatus: AiAdviceStatusDto;
   sessionId?: string;
   generatedAt: string;
+};
+
+export type SyncMutationOperationDto =
+  | 'START_SESSION'
+  | 'LOG_SET'
+  | 'UPDATE_SET'
+  | 'COMPLETE_SESSION'
+  | 'CREATE_TEMPLATE'
+  | 'UPDATE_TRAINING_PROFILE';
+
+export type SyncMutationStatusDto = 'APPLIED' | 'DUPLICATE' | 'CONFLICT' | 'FAILED';
+
+export type SyncMutationDto = {
+  clientMutationId: string;
+  operation: SyncMutationOperationDto;
+  localEntityId?: string;
+  entityId?: string;
+  body?: Record<string, unknown>;
+  createdAt?: string;
+};
+
+export type SyncEntityMappingDto = {
+  localId: string;
+  serverId: string;
+  entityType: string;
+};
+
+export type SyncConflictDto = {
+  clientMutationId: string;
+  operation: SyncMutationOperationDto;
+  message: string;
+};
+
+export type SyncMutationResultDto = {
+  clientMutationId: string;
+  operation: SyncMutationOperationDto;
+  status: SyncMutationStatusDto;
+  serverEntityId?: string;
+  response?: unknown;
+  error?: string;
+};
+
+export type SyncBatchRequestDto = {
+  mutations: SyncMutationDto[];
+  idMap?: Record<string, string>;
+};
+
+export type SyncBatchResultDto = {
+  syncCursor: string;
+  results: SyncMutationResultDto[];
+  mappings: SyncEntityMappingDto[];
+  conflicts: SyncConflictDto[];
+};
+
+export type SyncBootstrapDto = {
+  syncCursor: string;
+  templates: TemplateDto[];
+  exerciseCatalog: ExerciseDto[];
+  trainingProfile: TrainingProfileDto;
+  latestNextTarget?: NextTargetDto;
+  activeSession?: SessionDto;
+  recentHistory: HistorySessionDto[];
+  progressOverview: ProgressOverviewDto;
 };
 
 export type PageResponseDto<T> = {

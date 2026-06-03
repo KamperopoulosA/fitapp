@@ -32,6 +32,9 @@ public class NextTarget {
   @Enumerated(EnumType.STRING)
   private ProgressionDecision decision;
 
+  @Enumerated(EnumType.STRING)
+  private NextTargetDecisionSource decisionSource = NextTargetDecisionSource.DETERMINISTIC;
+
   private String targetText;
   private String progressionLever;
   @Column(length = 2048)
@@ -174,6 +177,10 @@ public class NextTarget {
     return decision;
   }
 
+  public NextTargetDecisionSource getDecisionSource() {
+    return decisionSource == null ? NextTargetDecisionSource.DETERMINISTIC : decisionSource;
+  }
+
   public String getTargetText() {
     return targetText;
   }
@@ -231,5 +238,9 @@ public class NextTarget {
     this.reason = reason;
     this.whyThisTarget = whyThisTarget;
     this.benchmarkCooldownDays = benchmarkCooldownDays;
+  }
+
+  public void setDecisionSource(NextTargetDecisionSource decisionSource) {
+    this.decisionSource = decisionSource == null ? NextTargetDecisionSource.DETERMINISTIC : decisionSource;
   }
 }

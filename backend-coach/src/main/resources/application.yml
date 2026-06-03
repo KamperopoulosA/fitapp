@@ -32,4 +32,5 @@ density:
     provider: ${AI_PROVIDER:disabled}
     model: ${AI_MODEL:deterministic-fallback}
     timeout-ms: ${AI_TIMEOUT_MS:2500}
+    decision-timeout-ms: ${AI_DECISION_TIMEOUT_MS:2500}
     max-coaching-cues: ${AI_MAX_COACHING_CUES:3}

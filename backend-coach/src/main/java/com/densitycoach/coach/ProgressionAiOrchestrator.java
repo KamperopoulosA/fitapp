@@ -1,6 +1,7 @@
 package com.densitycoach.coach;
 
 import com.densitycoach.nexttargets.NextTarget;
+import com.densitycoach.nexttargets.NextTargetDecisionSource;
 import com.densitycoach.nexttargets.NextTargetRepository;
 import com.densitycoach.profile.TrainingProfileService;
 import com.densitycoach.sessions.SetLogStatus;
@@ -51,6 +52,37 @@ public class ProgressionAiOrchestrator {
     eventPublisher.publishEvent(new ProgressionAiAdviceRequested(session.getId(), nextTarget.getId()));
   }
 
+  public void captureDecisionAudit(
+      TrainingSession session,
+      NextTarget nextTarget,
+      AiProgressionDecisionResult decision,
+      String contextHash,
+      long latencyMs
+  ) {
+    if (session.getUserId() == null || session.getId() == null || nextTarget.getId() == null || decision == null) {
+      return;
+    }
+    repository.save(new AiProgressionAdviceRecord(
+        session.getUserId(),
+        session.getId(),
+        nextTarget.getId(),
+        valueOrDefault(decision.provider(), "disabled"),
+        valueOrDefault(decision.model(), "deterministic-fallback"),
+        valueOrDefault(contextHash, "decision-context-unavailable"),
+        decision.source(),
+        adviceStatusFor(decision.source()),
+        valueOrDefault(decision.summary(), "Progression decision completed."),
+        valueOrDefault(decision.rationale(), nextTarget.getWhyThisTarget()),
+        join(decision.coachingCues()),
+        join(decision.riskFlags()),
+        selectedCandidates(decision),
+        decision.source() == NextTargetDecisionSource.AI_ENHANCED,
+        decision.confidence(),
+        latencyMs,
+        decision.error()
+    ));
+  }
+
   @Async
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -97,6 +129,7 @@ public class ProgressionAiOrchestrator {
         valueOrDefault(result.provider(), "disabled"),
         valueOrDefault(result.model(), "deterministic-fallback"),
         hash(context),
+        managedTarget.getDecisionSource(),
         status,
         valueOrDefault(result.summary(), "Deterministic progression is active."),
         valueOrDefault(result.personalizedExplanation(), managedTarget.getWhyThisTarget()),
@@ -108,6 +141,29 @@ public class ProgressionAiOrchestrator {
         latencyMs,
         result.error()
     ));
+  }
+
+  private AiAdviceStatus adviceStatusFor(NextTargetDecisionSource source) {
+    if (source == null) {
+      return AiAdviceStatus.DISABLED;
+    }
+    return switch (source) {
+      case AI_ENHANCED -> AiAdviceStatus.GENERATED;
+      case AI_REJECTED -> AiAdviceStatus.REJECTED;
+      case AI_TIMEOUT, AI_ERROR -> AiAdviceStatus.ERROR;
+      case DETERMINISTIC -> AiAdviceStatus.DISABLED;
+    };
+  }
+
+  private String selectedCandidates(AiProgressionDecisionResult decision) {
+    if (decision.selections() == null || decision.selections().isEmpty()) {
+      return null;
+    }
+    return decision.selections().stream()
+        .filter(selection -> selection != null && selection.candidateId() != null)
+        .map(selection -> selection.exerciseId() + "=" + selection.candidateId())
+        .reduce((left, right) -> left + "\n" + right)
+        .orElse(null);
   }
 
   private AiAdviceStatus guardedStatus(AiProgressionAdviceResult result, NextTarget nextTarget) {

@@ -3,6 +3,7 @@ export type NextTarget = {
   exercise: string;
   classification: 'EASY' | 'NORMAL' | 'HARD' | 'FAILED' | 'DELOAD';
   decision: 'REPEAT' | 'PROGRESS' | 'DELOAD' | 'CHANGE_VARIATION' | 'REDUCE_LOAD';
+  decisionSource: 'DETERMINISTIC' | 'AI_ENHANCED' | 'AI_TIMEOUT' | 'AI_REJECTED' | 'AI_ERROR';
   target: string;
   progressionLever: string;
   explanation: string;

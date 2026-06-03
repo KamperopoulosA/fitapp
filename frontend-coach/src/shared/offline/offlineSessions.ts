@@ -190,6 +190,7 @@ export function buildOfflineSummary(session: SessionDto): SessionSummaryDto {
       exerciseName: blocks[0]?.name ?? session.templateName,
       classification,
       decision: 'REPEAT',
+      decisionSource: 'DETERMINISTIC',
       targetText,
       progressionLever: 'Connect real account for backend progression',
       explanation: 'This workout was completed in local dev mode. It is saved on this device and queued for sync.',

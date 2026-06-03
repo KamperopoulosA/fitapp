@@ -4,12 +4,14 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import com.densitycoach.nexttargets.NextTargetDecisionSource;
 
 public record AiProgressionAdviceDto(
     UUID id,
     UUID sessionId,
     UUID nextTargetId,
     AiAdviceStatus status,
+    NextTargetDecisionSource decisionSource,
     String provider,
     String model,
     String summary,
@@ -29,6 +31,7 @@ public record AiProgressionAdviceDto(
         record.getSessionId(),
         record.getNextTargetId(),
         record.getStatus(),
+        record.getDecisionSource(),
         record.getProvider(),
         record.getModel(),
         record.getSummary(),

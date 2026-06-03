@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import com.densitycoach.nexttargets.NextTargetDecisionSource;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -22,6 +23,9 @@ public class AiProgressionAdviceRecord {
   private String provider;
   private String model;
   private String contextHash;
+
+  @Enumerated(EnumType.STRING)
+  private NextTargetDecisionSource decisionSource = NextTargetDecisionSource.DETERMINISTIC;
 
   @Enumerated(EnumType.STRING)
   private AiAdviceStatus status;
@@ -82,6 +86,46 @@ public class AiProgressionAdviceRecord {
     this.error = error;
   }
 
+  public AiProgressionAdviceRecord(
+      UUID userId,
+      UUID sessionId,
+      UUID nextTargetId,
+      String provider,
+      String model,
+      String contextHash,
+      NextTargetDecisionSource decisionSource,
+      AiAdviceStatus status,
+      String summary,
+      String personalizedExplanation,
+      String coachingCues,
+      String riskFlags,
+      String suggestedAdjustment,
+      boolean acceptedAdjustment,
+      double confidence,
+      long latencyMs,
+      String error
+  ) {
+    this(
+        userId,
+        sessionId,
+        nextTargetId,
+        provider,
+        model,
+        contextHash,
+        status,
+        summary,
+        personalizedExplanation,
+        coachingCues,
+        riskFlags,
+        suggestedAdjustment,
+        acceptedAdjustment,
+        confidence,
+        latencyMs,
+        error
+    );
+    this.decisionSource = decisionSource == null ? NextTargetDecisionSource.DETERMINISTIC : decisionSource;
+  }
+
   public UUID getId() {
     return id;
   }
@@ -108,6 +152,10 @@ public class AiProgressionAdviceRecord {
 
   public AiAdviceStatus getStatus() {
     return status;
+  }
+
+  public NextTargetDecisionSource getDecisionSource() {
+    return decisionSource == null ? NextTargetDecisionSource.DETERMINISTIC : decisionSource;
   }
 
   public String getSummary() {
