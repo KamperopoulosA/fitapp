@@ -14,6 +14,7 @@ import {
   completeOfflineSession,
   getOfflineSession,
   getOfflineTemplate,
+  savePendingCompletedSession,
 } from '../../../shared/offline/offlineSessions';
 import { useTemplateQuery } from '../../templates/hooks';
 import { toWorkoutTemplate } from '../../templates/api/templatesApi';
@@ -263,8 +264,10 @@ export function ActiveSessionPage() {
         throw error;
       }
       queueOfflineSessionCompletion(session.id, body);
+      savePendingCompletedSession(session, visibleLogs.map(toSetLogDto));
       setCompletionQueued(true);
-      setOfflineMessage('Finish saved on device. It will sync when your connection returns, then the summary will be available in History.');
+      setOfflineMessage('Finish saved on device. You can view a pending summary now; the official target will replace it after sync.');
+      navigate(`/sessions/summary?sessionId=${session.id}`);
     }
   };
 
@@ -504,6 +507,24 @@ function mergeLogs(primaryLogs: SetLog[], secondaryLogs: SetLog[]) {
     merged.set(`${log.blockId}:${log.setNumber}`, log);
   }
   return [...merged.values()];
+}
+
+function toSetLogDto(log: SetLog) {
+  return {
+    id: log.id ?? createClientRequestId('offline-set-log'),
+    plannedSetId: log.plannedSetId,
+    blockId: log.blockId,
+    exerciseName: log.exerciseName,
+    setNumber: log.setNumber,
+    plannedValue: log.plannedValue,
+    plannedUnit: log.plannedUnit === 'seconds' ? 'SECONDS' as const : 'REPS' as const,
+    completedReps: log.completedValue,
+    status: log.status,
+    loadKg: log.loadKg,
+    variationName: log.variationName,
+    usedBodyweightFallback: log.usedBodyweightFallback,
+    loggedAt: new Date().toISOString(),
+  };
 }
 
 function parseIntegerInput(value: string) {

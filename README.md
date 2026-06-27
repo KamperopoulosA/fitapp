@@ -8,6 +8,7 @@ Density Coach is a private-beta fitness app for EMOM and density calisthenics. T
 - `frontend-coach`: React 19, Vite, TypeScript, Tailwind, TanStack Query, Capacitor Android.
 - `docs`: beta runbooks, smoke tests, production notes, API and architecture docs.
 - `infra`: Caddy reverse proxy config for production Docker deploys.
+- `.codex/skills`: project guidance files for Java, Spring Boot, and software architecture work in this repo.
 
 ## Local Setup
 

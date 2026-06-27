@@ -129,7 +129,11 @@ a {
   }
 
   .bottom-tab {
-    @apply flex min-h-14 min-w-16 flex-1 flex-col items-center justify-center gap-1 rounded-lg text-[11px] font-bold text-[#4d5358];
+    @apply flex min-h-14 min-w-16 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[11px] font-bold text-[#4d5358];
+  }
+
+  .bottom-tab span:last-child {
+    @apply max-w-full truncate;
   }
 
   .bottom-tab-active {

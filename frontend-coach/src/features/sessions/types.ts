@@ -1,4 +1,5 @@
 import type { SetStatus } from '../active-session/types';
+import type { NextTargetDecisionSourceDto } from '../../shared/api/dtos';
 
 export type NextTargetClassification = 'EASY' | 'NORMAL' | 'HARD' | 'FAILED' | 'DELOAD';
 export type ProgressionDecision = 'REPEAT' | 'PROGRESS' | 'DELOAD' | 'CHANGE_VARIATION' | 'REDUCE_LOAD';
@@ -41,6 +42,7 @@ export type NextTargetResult = {
   exerciseName?: string;
   classification: NextTargetClassification;
   decision: ProgressionDecision;
+  decisionSource: NextTargetDecisionSourceDto;
   target: string;
   progressionLever: string;
   explanation: string;

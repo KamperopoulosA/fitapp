@@ -1,6 +1,7 @@
 import { Card } from '../../../shared/components/Card';
 import { StatusPill } from '../../../shared/components/StatusPill';
 import type { NextTarget } from '../types';
+import { decisionSourceLabel, decisionSourceMessage } from '../decisionSourceCopy';
 
 type NextTargetCardProps = {
   target: NextTarget;
@@ -19,7 +20,10 @@ export function NextTargetCard({ target }: NextTargetCardProps) {
           <p className="section-kicker text-[#8ff2e8]">Next session target</p>
           <p className="mt-4 text-4xl font-black leading-tight text-white sm:text-5xl">{target.target}</p>
           <p className="mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-black uppercase tracking-[0.12em] text-[#8ff2e8]">
-            {target.decisionSource === 'AI_ENHANCED' ? 'AI-enhanced' : target.decisionSource.replace('AI_', 'AI ').toLowerCase()}
+            {decisionSourceLabel(target.decisionSource)}
+          </p>
+          <p className="mt-3 text-sm font-semibold leading-6 text-slate-200">
+            {decisionSourceMessage(target.decisionSource)}
           </p>
         </div>
         {target.exerciseTargets.length > 0 && (

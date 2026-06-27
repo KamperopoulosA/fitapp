@@ -3,19 +3,24 @@ import { useAuth } from '../shared/auth/AuthProvider';
 import { useOfflineSync } from '../shared/offline/useOfflineSync';
 
 const navItems = [
-  { to: '/today', label: 'Today', icon: '⌂' },
-  { to: '/log', label: 'Log', icon: '●' },
-  { to: '/routines', label: 'Routines', icon: '▦' },
-  { to: '/exercises', label: 'Exercises', icon: '↗' },
-  { to: '/progress', label: 'Progress', icon: '◎' },
-  { to: '/coach', label: 'Coach', icon: '✦' },
-  { to: '/history', label: 'History', icon: '◴' },
+  { to: '/today', label: 'Today', icon: 'T' },
+  { to: '/log', label: 'Log', icon: 'L' },
+  { to: '/routines', label: 'Routines', icon: 'R' },
+  { to: '/exercises', label: 'Exercises', icon: 'E' },
+  { to: '/progress', label: 'Progress', icon: 'P' },
+  { to: '/coach', label: 'Coach', icon: 'C' },
+  { to: '/history', label: 'History', icon: 'H' },
 ];
 
 export function AppLayout() {
   const offlineSync = useOfflineSync();
   const auth = useAuth();
-  const visibleNavItems = auth.user?.role === 'ADMIN' ? [...navItems, { to: '/admin', label: 'Admin', icon: '⚙' }] : navItems;
+  const visibleNavItems = auth.user?.role === 'ADMIN' ? [...navItems, { to: '/admin', label: 'Admin', icon: 'A' }] : navItems;
+  const syncDetail = offlineSync.queuedCount > 0
+    ? `${offlineSync.queuedCount} queued`
+    : offlineSync.lastSyncAt
+      ? `Last ${new Date(offlineSync.lastSyncAt).toLocaleTimeString()}`
+      : 'Ready';
 
   return (
     <div className="app-shell">
@@ -70,14 +75,12 @@ export function AppLayout() {
                 onClick={() => void offlineSync.syncNow()}
                 title={offlineSync.lastError ? `Last sync error: ${offlineSync.lastError}` : offlineSync.lastSyncAt ? `Last sync: ${offlineSync.lastSyncAt}` : 'Sync Center'}
               >
-                <span className="block">Sync Center: {offlineSync.status}</span>
-                <span className="block text-[10px] text-[#686a73]">
-                  {offlineSync.queuedCount > 0 ? `${offlineSync.queuedCount} queued` : offlineSync.lastSyncAt ? `Last ${new Date(offlineSync.lastSyncAt).toLocaleTimeString()}` : 'Ready'}
-                </span>
+                <span className="block max-w-44 truncate">Sync Center: {offlineSync.status}</span>
+                <span className="block max-w-44 truncate text-[10px] text-[#686a73]">{syncDetail}</span>
               </button>
               {auth.devTrusted && (
                 <button
-                className="min-h-10 w-fit rounded-lg border border-[#8ee9de] bg-white px-3 py-2 text-xs font-black text-[#006f64]"
+                  className="min-h-10 w-fit rounded-lg border border-[#8ee9de] bg-white px-3 py-2 text-xs font-black text-[#006f64]"
                   type="button"
                   onClick={auth.connectRealAccount}
                 >

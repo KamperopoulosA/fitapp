@@ -50,6 +50,7 @@ export function toSessionResult(summary: SessionSummaryDto): SessionResult {
     nextTarget: {
       classification: summary.nextTarget.classification,
       decision: summary.nextTarget.decision,
+      decisionSource: summary.nextTarget.decisionSource ?? 'DETERMINISTIC',
       target: summary.nextTarget.targetText,
       progressionLever: summary.nextTarget.progressionLever,
       explanation: summary.nextTarget.explanation,
@@ -62,6 +63,7 @@ export function toSessionResult(summary: SessionSummaryDto): SessionResult {
       exerciseName: target.exerciseName,
       classification: target.classification,
       decision: target.decision,
+      decisionSource: summary.nextTarget.decisionSource ?? 'DETERMINISTIC',
       target: target.targetText,
       progressionLever: target.progressionLever,
       explanation: target.explanation,

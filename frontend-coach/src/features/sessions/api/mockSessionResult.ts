@@ -40,6 +40,7 @@ export const mockSessionResult: SessionResult = {
   nextTarget: {
     classification: 'HARD',
     decision: 'PROGRESS',
+    decisionSource: 'DETERMINISTIC',
     target: '18x7 + 2x6',
     progressionLever: 'Convert 2 sets into 7s',
     explanation:

@@ -103,6 +103,17 @@ export function completeOfflineSession(sessionId: string) {
   return completedSession;
 }
 
+export function savePendingCompletedSession(session: SessionDto, setLogs: SessionDto['setLogs']) {
+  const completedSession: SessionDto = {
+    ...session,
+    status: 'COMPLETED',
+    completedAt: new Date().toISOString(),
+    setLogs,
+  };
+  saveOfflineSession(completedSession);
+  return completedSession;
+}
+
 export function listOfflineHistorySessions(): HistorySessionDto[] {
   return listOfflineSessions()
     .filter((session) => session.status === 'COMPLETED')
@@ -192,10 +203,10 @@ export function buildOfflineSummary(session: SessionDto): SessionSummaryDto {
       decision: 'REPEAT',
       decisionSource: 'DETERMINISTIC',
       targetText,
-      progressionLever: 'Connect real account for backend progression',
-      explanation: 'This workout was completed in local dev mode. It is saved on this device and queued for sync.',
-      reason: 'Local dev mode does not calculate trusted progression.',
-      whyThisTarget: 'After you connect a real account, the backend will generate the official next target from the synced logs.',
+      progressionLever: 'Pending official sync',
+      explanation: 'This workout is saved on this device. The trusted backend progression and AI-enhanced decision will appear after sync.',
+      reason: 'Offline summaries use a deterministic repeat preview so you can keep moving without losing data.',
+      whyThisTarget: 'After sync, the backend ProgressionEngine will calculate the official target and the AI layer may choose a safe bounded candidate.',
       confidence: 0.5,
       exerciseTargets,
       generatedFromSessionId: session.id,

@@ -1,4 +1,5 @@
 import type { NextTargetResult } from '../types';
+import { decisionSourceLabel, decisionSourceMessage } from '../../next-targets/decisionSourceCopy';
 
 type NextTargetResultCardProps = {
   result: NextTargetResult;
@@ -26,6 +27,9 @@ export function NextTargetResultCard({ result }: NextTargetResultCardProps) {
           <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-slate-100 ring-1 ring-white/20">
             {result.decision}
           </span>
+          <span className="rounded-full bg-[#8ff2e8]/15 px-3 py-1 text-xs font-bold text-[#8ff2e8] ring-1 ring-[#8ff2e8]/30">
+            {decisionSourceLabel(result.decisionSource)}
+          </span>
         </div>
       </div>
       <p className="mt-6 text-sm font-black uppercase tracking-[0.12em] text-slate-300">Next time</p>
@@ -35,6 +39,9 @@ export function NextTargetResultCard({ result }: NextTargetResultCardProps) {
         <p className="mt-2 text-xl font-black">{result.progressionLever}</p>
       </div>
       <p className="mt-4 text-sm font-medium leading-6 text-slate-200">{result.explanation}</p>
+      <p className="mt-3 rounded-md bg-white/10 px-3 py-2 text-sm font-semibold leading-6 text-slate-100">
+        {decisionSourceMessage(result.decisionSource)}
+      </p>
       <details className="mt-5 rounded-xl border border-white/10 bg-white/10 p-4">
         <summary className="cursor-pointer text-sm font-bold text-slate-100">Why this target?</summary>
         <p className="mt-2 text-sm leading-6 text-slate-200">{result.whyThisTarget}</p>

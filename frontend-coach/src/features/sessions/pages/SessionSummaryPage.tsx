@@ -51,6 +51,7 @@ export function SessionSummaryPage() {
   }
 
   const result = toSessionResult(summaryQuery.data);
+  const isPendingOfficialSync = result.nextTarget.progressionLever === 'Pending official sync';
 
   return (
     <div className="space-y-6">
@@ -61,6 +62,14 @@ export function SessionSummaryPage() {
       </div>
 
       <NextTargetResultCard result={result.nextTarget} />
+      {isPendingOfficialSync && (
+        <Card title="Pending official sync" action={<StatusPill label="Queued" tone="review" />}>
+          <p className="text-sm font-semibold leading-6 text-[#30323b]">
+            This is a local deterministic preview. Keep the queued workout on this device; when the connection returns,
+            Sync Center will upload it and the backend will replace this with the official ProgressionEngine and AI-enhanced target.
+          </p>
+        </Card>
+      )}
       {coachInsightQuery.data && (
         <Card
           title={coachInsightQuery.data.headline}
