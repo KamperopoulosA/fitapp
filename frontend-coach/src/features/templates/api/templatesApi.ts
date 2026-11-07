@@ -1,17 +1,17 @@
 import { apiRequest } from '../../../shared/api/client';
 import { isDevTrustedAuthSession } from '../../../shared/auth/authStorage';
 import type { TemplateDto } from '../../../shared/api/dtos';
-import { cacheTemplates, getCachedTemplates } from '../../../shared/offline/offlineDb';
+import { cacheTemplates, getCachedTemplates, getIdMapRecord, saveOfflineTemplateDraft, listOfflineMutations } from '../../../shared/offline/offlineDb';
 import { listOfflineTemplates, saveDevOfflineTemplate } from '../../../shared/offline/offlineSessions';
-import { NetworkError } from '../../../shared/offline/workoutQueue';
+import { createClientRequestId, NetworkError } from '../../../shared/offline/workoutQueue';
 import type { TemplateExercise, WorkoutTemplate } from '../types';
 import { mockTemplates } from './mockTemplates';
 
 export function listTemplates() {
   return apiRequest<TemplateDto[]>('/api/v1/templates')
-    .then((templates) => {
-      void cacheTemplates(templates);
-      return templates.map(toWorkoutTemplate);
+    .then(async (templates) => {
+      await cacheTemplates(templates);
+      return (await getCachedTemplates()).map(toWorkoutTemplate);
     })
     .catch(async (error) => {
       if (error instanceof NetworkError) {
@@ -27,7 +27,13 @@ export function listTemplates() {
     });
 }
 
-export function getTemplate(templateId: string) {
+export async function getTemplate(templateId: string) {
+  if (templateId.startsWith('local-template-')) {
+    const mapping = await getIdMapRecord();
+    if (mapping[templateId]) return getTemplate(mapping[templateId]);
+    const draft = (await getCachedTemplates()).find((item) => item.id === templateId);
+    if (draft) return toWorkoutTemplate(draft);
+  }
   return apiRequest<TemplateDto>(`/api/v1/templates/${templateId}`)
     .then(toWorkoutTemplate)
     .catch(async (error) => {
@@ -48,16 +54,39 @@ export function getTemplate(templateId: string) {
     });
 }
 
-export function createTemplate(input: CreateTemplateInput) {
+export async function createTemplate(input: CreateTemplateInput) {
   if (isDevTrustedAuthSession()) {
     const template = createLocalTemplate(input);
     saveDevOfflineTemplate(template);
     return Promise.resolve(toWorkoutTemplate(template));
   }
-  return apiRequest<TemplateDto>('/api/v1/templates', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  }).then(toWorkoutTemplate);
+  // Creation uses the same durable receipt online and offline, so a lost response
+  // cannot create a second custom routine on retry.
+  const template = createLocalTemplate(input);
+  await saveOfflineTemplateDraft(template, {
+    clientMutationId: createClientRequestId('create-template'),
+    operation: 'CREATE_TEMPLATE',
+    localEntityId: template.id,
+    body: { ...input, routineRevisionId: template.routineRevisionId, exercises: input.exercises.map((e, i) => ({ ...e, entryId: template.blocks[i].id })), localExerciseIds: template.blocks.map((block) => block.id) },
+    schemaVersion: input.workoutMode === 'STRENGTH' ? 3 : 2,
+    dependsOn: (await listOfflineMutations()).filter(m => m.operation === 'CREATE_EXERCISE' && input.exercises.some(e => e.prescription?.exerciseIdentity === m.localEntityId)).map(m => m.clientMutationId),
+    createdAt: new Date().toISOString(),
+  });
+  return toWorkoutTemplate(template);
+}
+
+export async function updateTemplate(templateId: string, input: CreateTemplateInput) {
+  const previous = (await getCachedTemplates()).find(t => t.id === templateId);
+  const template = { ...createLocalTemplate(input), id: templateId, version: (previous?.version ?? 0) + 1 };
+  await saveOfflineTemplateDraft(template, {
+    clientMutationId: createClientRequestId('update-template'), operation: 'UPDATE_TEMPLATE',
+    localEntityId: templateId, schemaVersion: 3,
+    dependsOn: (await listOfflineMutations()).filter(m => m.localEntityId === templateId || m.operation === 'CREATE_EXERCISE' && input.exercises.some(e => e.prescription?.exerciseIdentity === m.localEntityId)).map(m => m.clientMutationId),
+    body: { ...input, routineRevisionId: template.routineRevisionId, expectedVersion: previous?.version ?? 0,
+      exercises: input.exercises.map((e, i) => ({ ...e, entryId: template.blocks[i].id })), localExerciseIds: template.blocks.map(b => b.id) },
+    createdAt: new Date().toISOString(),
+  });
+  return toWorkoutTemplate(template);
 }
 
 export function toWorkoutTemplate(template: TemplateDto): WorkoutTemplate {
@@ -75,10 +104,15 @@ export function toWorkoutTemplate(template: TemplateDto): WorkoutTemplate {
     variationRank: exercise.variationRank,
     defaultLoadKg: exercise.defaultLoadKg,
     benchmarkEligible: exercise.benchmarkEligible,
+    prescription: exercise.prescription,
+    warmupSets: exercise.warmupSets,
+    setPlans: exercise.setPlans, groupId: exercise.groupId, groupRestSeconds: exercise.groupRestSeconds,
   }));
 
   return {
     id: template.id,
+    routineRevisionId: template.routineRevisionId, version: template.version,
+    workoutMode: template.workoutMode ?? 'TIMED',
     name: template.name,
     category: toTemplateCategory(template.category),
     focus: template.focus,
@@ -113,10 +147,15 @@ export function toTemplateDtoFromWorkoutTemplate(template: WorkoutTemplate): Tem
     variationRank: exercise.variationRank ?? index + 1,
     defaultLoadKg: exercise.defaultLoadKg,
     benchmarkEligible: exercise.benchmarkEligible ?? false,
+    prescription: exercise.prescription,
+    warmupSets: exercise.warmupSets,
+    setPlans: exercise.setPlans, groupId: exercise.groupId, groupRestSeconds: exercise.groupRestSeconds,
   }));
 
   return {
     id: template.id,
+    routineRevisionId: template.routineRevisionId, version: template.version,
+    workoutMode: template.workoutMode ?? 'TIMED',
     name: template.name,
     category: template.category.toUpperCase() as TemplateDto['category'],
     focus: template.focus,
@@ -144,12 +183,16 @@ export function toTemplateDtoFromWorkoutTemplate(template: WorkoutTemplate): Tem
       variationRank: exercise.variationRank,
       defaultLoadKg: exercise.defaultLoadKg,
       benchmarkEligible: exercise.benchmarkEligible,
+      prescription: exercise.prescription,
+      warmupSets: exercise.warmupSets,
+      setPlans: exercise.setPlans, groupId: exercise.groupId, groupRestSeconds: exercise.groupRestSeconds,
     })),
     exercises,
   };
 }
 
 export type CreateTemplateInput = {
+  workoutMode?: import('../../../shared/api/dtos').WorkoutMode;
   name: string;
   category: 'PUSH' | 'PULL' | 'LEGS';
   focus: string;
@@ -159,6 +202,12 @@ export type CreateTemplateInput = {
   restSeconds: number;
   progressionMode?: 'VOLUME_FIRST' | 'REPS_FIRST' | 'LOAD_FIRST' | 'DENSITY_FIRST' | 'MAINTENANCE';
   exercises: Array<{
+    entryId?: string;
+    setPlans?: import('../../../shared/api/dtos').SetPlan[];
+    groupId?: string;
+    groupRestSeconds?: number;
+    prescription?: import('../../../shared/api/dtos').SetPrescription;
+    warmupSets?: number;
     name: string;
     sets: number;
     targetValue: number;
@@ -182,7 +231,8 @@ function toTemplateCategory(category: TemplateDto['category']) {
 function createLocalTemplate(input: CreateTemplateInput): TemplateDto {
   const templateId = `local-template-${crypto.randomUUID()}`;
   const blocks = input.exercises.map((exercise, index) => ({
-    id: `${templateId}-exercise-${index + 1}`,
+    id: exercise.entryId ?? `${templateId}-exercise-${index + 1}`,
+    setPlans: exercise.setPlans, groupId: exercise.groupId, groupRestSeconds: exercise.groupRestSeconds,
     name: exercise.name,
     order: index + 1,
     plannedSets: exercise.sets,
@@ -196,10 +246,14 @@ function createLocalTemplate(input: CreateTemplateInput): TemplateDto {
     variationRank: exercise.variationRank,
     defaultLoadKg: exercise.defaultLoadKg,
     benchmarkEligible: exercise.benchmarkEligible,
+    prescription: exercise.prescription,
+    warmupSets: exercise.warmupSets,
   }));
 
   return {
     id: templateId,
+    routineRevisionId: crypto.randomUUID(), version: 0,
+    workoutMode: input.workoutMode ?? 'TIMED',
     name: input.name,
     category: input.category,
     focus: input.focus,
@@ -233,6 +287,9 @@ function createLocalTemplate(input: CreateTemplateInput): TemplateDto {
       variationRank: block.variationRank,
       defaultLoadKg: block.defaultLoadKg,
       benchmarkEligible: block.benchmarkEligible,
+      prescription: block.prescription,
+      warmupSets: block.warmupSets,
+      setPlans: block.setPlans, groupId: block.groupId, groupRestSeconds: block.groupRestSeconds,
     })),
   };
 }

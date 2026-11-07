@@ -17,7 +17,10 @@ public record ExerciseDto(
     String instructions,
     boolean bodyweightCapable,
     boolean loadCapable,
-    String templateHint
+    String templateHint,
+    boolean custom,
+    boolean archived,
+    long version
 ) {
   static ExerciseDto from(ExerciseCatalogItem item) {
     return new ExerciseDto(
@@ -34,7 +37,7 @@ public record ExerciseDto(
         item.getInstructions(),
         item.isBodyweightCapable(),
         item.isLoadCapable(),
-        item.getTemplateHint()
+        item.getTemplateHint(), item.getOwnerId() != null, item.isArchived(), item.getVersion()
     );
   }
 

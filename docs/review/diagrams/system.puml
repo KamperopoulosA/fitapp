@@ -1,0 +1,53 @@
+@startuml
+title Density Coach - current system boundaries
+actor Athlete
+actor Administrator
+node "Browser / Capacitor Android WebView" {
+  component "React features + AuthGate" as UI
+  component "TanStack Query / API client" as API
+  component "Offline queue / sync" as Sync
+  database "IndexedDB\nshared account namespace (gap)" as IDB
+  database "localStorage\nauth, PIN hash, workouts, queue" as LS
+  component "Browser service worker\nAndroid bundled assets" as Shell
+}
+node "Spring Boot monolith" {
+  component "Security + REST controllers" as REST
+  component "Session / template / profile services" as Services
+  component "Deterministic progression" as Rules
+  component "Bounded AI decision enhancer" as Decision
+  component "After-commit async advice" as Advice
+  component "Sync replay / bootstrap" as Replay
+  component "Progress / history / admin" as Reporting
+}
+database PostgreSQL as DB
+cloud "Optional Spring AI provider\nOllama / OpenAI profile" as LLM
+Athlete --> UI
+Administrator --> UI
+UI --> API
+UI --> Sync
+UI --> LS
+Shell --> UI
+Sync --> IDB
+Sync --> LS
+Sync --> API
+API --> REST : HTTP / bearer token
+REST --> Services
+REST --> Replay
+REST --> Reporting
+Replay --> Services
+Services --> Rules
+Services --> Decision
+Services --> Advice : after commit
+Decision --> LLM
+Advice --> LLM
+Services --> DB
+Rules --> DB : history / benchmarks
+Decision --> DB : context reads
+Advice --> DB : advice audit
+Replay --> DB : mutation receipts
+Reporting --> DB
+note bottom of Sync
+Current replay ordering, mappings and
+account ownership require stabilization.
+end note
+@enduml

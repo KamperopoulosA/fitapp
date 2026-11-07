@@ -19,6 +19,20 @@ public record UpsertTemplateRequest(
     @Min(0) int restSeconds,
     ProgressionMode progressionMode,
     SessionIntent sessionIntent,
-    @NotEmpty List<@Valid TemplateExerciseRequest> exercises
+    @NotEmpty List<@Valid TemplateExerciseRequest> exercises,
+    com.densitycoach.training.WorkoutMode workoutMode,
+    String routineRevisionId,
+    Long expectedVersion
 ) {
+  public UpsertTemplateRequest(String name, TemplateCategory category, String focus, IntervalType intervalType,
+      int estimatedDurationMinutes, int workSeconds, int restSeconds, ProgressionMode progressionMode,
+      SessionIntent sessionIntent, List<TemplateExerciseRequest> exercises, com.densitycoach.training.WorkoutMode workoutMode) {
+    this(name, category, focus, intervalType, estimatedDurationMinutes, workSeconds, restSeconds, progressionMode, sessionIntent, exercises, workoutMode, null, null);
+  }
+  public UpsertTemplateRequest(String name, TemplateCategory category, String focus, IntervalType intervalType,
+      int estimatedDurationMinutes, int workSeconds, int restSeconds, ProgressionMode progressionMode,
+      SessionIntent sessionIntent, List<TemplateExerciseRequest> exercises) {
+    this(name, category, focus, intervalType, estimatedDurationMinutes, workSeconds, restSeconds,
+        progressionMode, sessionIntent, exercises, null);
+  }
 }

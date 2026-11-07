@@ -24,7 +24,7 @@ const toneLabel: Record<WorkoutSuggestionTone, string> = {
 };
 
 const toneClass: Record<WorkoutSuggestionTone, string> = {
-  'on-track': 'bg-teal-50 text-teal-900',
+  'on-track': 'bg-[var(--positive-bg)] text-[var(--accent)]',
   caution: 'bg-amber-50 text-amber-900',
   protect: 'bg-rose-50 text-rose-900',
 };
@@ -50,9 +50,9 @@ export function WorkoutSuggestionCard({ currentSet, plannedSets, logs }: Workout
 
 export function WorkoutSuggestionInline({ suggestion }: WorkoutSuggestionContentProps) {
   return (
-    <section className="mt-4 rounded-2xl border border-[#cbc6cd] bg-white p-4">
+    <section className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-base font-black text-[#141722]">{suggestion.title}</h3>
+        <h3 className="text-base font-black text-[var(--text)]">{suggestion.title}</h3>
         <StatusPill label={toneLabel[suggestion.tone]} tone="review" />
       </div>
       <WorkoutSuggestionContent suggestion={suggestion} compact />
@@ -66,9 +66,9 @@ function WorkoutSuggestionContent({ suggestion, compact = false }: WorkoutSugges
       <div className={`rounded-lg ${compact ? 'mt-3 p-3' : 'p-4'} ${toneClass[suggestion.tone]}`}>
         <p className={compact ? 'text-sm font-bold' : 'text-base font-bold'}>{suggestion.message}</p>
       </div>
-      <details className={`${compact ? 'mt-2 p-3' : 'mt-3 p-3'} rounded-md border border-slate-200 bg-slate-50`}>
-        <summary className="cursor-pointer text-sm font-bold text-slate-800">Why?</summary>
-        <p className="mt-2 text-sm text-slate-600">{suggestion.reason}</p>
+      <details className={`${compact ? 'mt-2 p-3' : 'mt-3 p-3'} rounded-md border border-[var(--border)] bg-[var(--subtle)]`}>
+        <summary className="cursor-pointer text-sm font-bold text-[var(--text)]">Why?</summary>
+        <p className="mt-2 text-sm text-[var(--muted)]">{suggestion.reason}</p>
       </details>
     </>
   );

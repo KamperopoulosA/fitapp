@@ -1,0 +1,47 @@
+@startuml
+title Current online completion and AI lifecycle
+actor Athlete
+participant "ActiveSessionPage" as UI
+participant "SessionService" as Session
+participant "ProgressionEngine" as Rules
+participant "AI decision enhancer" as AI
+participant "Spring AI provider" as Provider
+database PostgreSQL as DB
+participant "Async advice listener" as Advice
+participant "CoachService" as Coach
+Athlete -> UI : Finish
+UI -> Session : completeSession(id, inputs)
+activate Session
+Session -> DB : load owned session (transaction)
+Session -> Rules : generateNextTarget(session)
+Rules --> Session : baseline
+Session -> AI : enhance(session, baseline)
+AI -> DB : profile/history/catalog context
+alt AI enabled
+  AI -> Provider : structured candidate selection
+  alt accepted within configured wait
+    Provider --> AI : candidate IDs + confidence
+    AI --> Session : enhanced target + audit
+  else timeout/error/rejection
+    AI --> Session : baseline + fallback source
+  end
+else disabled
+  AI --> Session : deterministic target
+end
+Session -> DB : save completion, target, decision audit
+Session -> Advice : publish after-commit event
+Session -> DB : commit
+Session --> UI : summary + official session ID
+deactivate Session
+UI --> Athlete : summary
+Advice -> Provider : enrich saved target
+UI -> Coach : GET coach insight
+Coach -> DB : latest audit for session
+Coach --> UI : decision audit may mask PENDING
+Provider --> Advice : explanation/cues/flags
+Advice -> DB : save separate advice record
+note over AI,Provider
+Current timeout stops waiting, not the provider task.
+Candidate safety-floor defect is documented in F08.
+end note
+@enduml

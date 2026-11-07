@@ -44,6 +44,8 @@ class SyncServiceTest {
   private ProgressService progressService;
   @Mock
   private CurrentUser currentUser;
+  @Mock
+  private org.springframework.transaction.PlatformTransactionManager transactionManager;
 
   @Test
   void duplicateMutationsReturnAuditResultWithoutReplaying() {
@@ -90,7 +92,12 @@ class SyncServiceTest {
         sessionService,
         progressService,
         currentUser,
-        new ObjectMapper()
+        new ObjectMapper().findAndRegisterModules(),
+        transactionManager,
+        jakarta.validation.Validation.buildDefaultValidatorFactory().getValidator(),
+        org.mockito.Mockito.mock(com.densitycoach.training.TrainingWorkspaceService.class),
+        org.mockito.Mockito.mock(com.densitycoach.exercises.CustomExerciseService.class),
+        org.mockito.Mockito.mock(com.densitycoach.auth.AppUserRepository.class)
     );
   }
 

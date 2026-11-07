@@ -11,6 +11,9 @@ import java.util.UUID;
 
 @Entity
 public class SetLog {
+  private Integer rir;
+  public Integer getRir() { return rir; }
+  public void setRir(Integer value) { rir = value; }
   @Id
   private UUID id = UUID.randomUUID();
 

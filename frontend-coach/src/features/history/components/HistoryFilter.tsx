@@ -7,9 +7,9 @@ type HistoryFilterProps = {
 export function HistoryFilter({ options, value, onChange }: HistoryFilterProps) {
   return (
     <label className="block">
-      <span className="text-sm font-semibold text-slate-700">Filter</span>
+      <span className="text-sm font-semibold text-[var(--muted)]">Filter</span>
       <select
-        className="mt-2 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800"
+        className="mt-2 min-h-11 w-full rounded-md border border-slate-300 bg-[var(--surface)] px-3 text-sm font-semibold text-slate-800"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >

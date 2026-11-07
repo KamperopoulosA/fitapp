@@ -1,6 +1,6 @@
 import { apiRequest } from '../../../shared/api/client';
 import type { ExerciseDifficultyDto, ExerciseDto, ExerciseModalityDto, SkillTrackDto } from '../../../shared/api/dtos';
-import { cacheExerciseCatalog, getCachedExerciseCatalog } from '../../../shared/offline/offlineDb';
+import { cacheExerciseCatalog, getCachedExerciseCatalog, listOfflineMutations } from '../../../shared/offline/offlineDb';
 import { NetworkError } from '../../../shared/offline/workoutQueue';
 
 export type ExerciseFilters = {
@@ -18,9 +18,10 @@ export function listExercises(filters: ExerciseFilters = {}) {
   if (filters.equipment) params.set('equipment', filters.equipment);
   const query = params.toString();
   return apiRequest<ExerciseDto[]>(`/api/v1/exercises${query ? `?${query}` : ''}`)
-    .then((exercises) => {
+    .then(async (exercises) => {
       if (!query) {
-        void cacheExerciseCatalog(exercises);
+        await cacheExerciseCatalog(exercises);
+        return filterCachedExercises(await getCachedExerciseCatalog(), filters);
       }
       return exercises;
     })
@@ -32,7 +33,10 @@ export function listExercises(filters: ExerciseFilters = {}) {
     });
 }
 
-export function getExercise(exerciseId: string) {
+export async function getExercise(exerciseId: string) {
+  if ((await listOfflineMutations()).some(m => m.localEntityId === exerciseId && (m.operation === 'CREATE_EXERCISE' || m.operation === 'UPDATE_EXERCISE'))) {
+    const cached = (await getCachedExerciseCatalog()).find(e => e.id === exerciseId); if (cached) return cached;
+  }
   return apiRequest<ExerciseDto>(`/api/v1/exercises/${exerciseId}`)
     .catch(async (error) => {
       if (!(error instanceof NetworkError)) {
@@ -58,6 +62,7 @@ export function listSkillTracks() {
 
 function filterCachedExercises(exercises: ExerciseDto[], filters: ExerciseFilters) {
   return exercises
+    .filter(exercise => !exercise.archived)
     .filter((exercise) => !filters.movementFamily || exercise.movementFamily.toLowerCase().includes(filters.movementFamily.toLowerCase()))
     .filter((exercise) => !filters.modality || exercise.modality === filters.modality)
     .filter((exercise) => !filters.difficulty || exercise.difficulty === filters.difficulty)

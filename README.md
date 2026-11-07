@@ -1,6 +1,6 @@
 # Density Coach
 
-Density Coach is a private-beta fitness app for EMOM and density calisthenics. The core loop is Today -> Routines -> Log -> Summary -> Next Target -> Progress/History, with private coach insights layered over the deterministic progression engine.
+Density Coach is a private-beta strength-first workout tracker with a separate timed/density mode. The core loop is Today -> Train -> Workout -> Summary -> Next Target -> Progress, with account-scoped offline workouts and bounded AI candidate selection.
 
 ## Project Layout
 
@@ -22,7 +22,7 @@ Run the backend:
 
 ```powershell
 cd backend-coach
-$env:DB_URL="jdbc:postgresql://localhost:5432/density_coach"
+$env:DB_URL="jdbc:postgresql://localhost:15432/density_coach"
 $env:DB_USERNAME="density_coach"
 $env:DB_PASSWORD="density_coach"
 $env:PORT="8081"
@@ -33,8 +33,8 @@ Run the frontend in a second terminal:
 
 ```powershell
 cd frontend-coach
-npm ci
-npm run dev
+npm.cmd ci
+npm.cmd run dev
 ```
 
 Default local URLs:
@@ -73,7 +73,7 @@ Do not commit `.env.production`.
 
 ## MVP+ Coach And Progression
 
-The backend owns progression. The deterministic `ProgressionEngine` still generates canonical targets first; the Spring AI layer can only add coach insight, cues, risk flags, and audited optional suggestions. AI is disabled by default with `AI_ENABLED=false`.
+The backend owns progression. `ProgressionEngine` generates validated targets first. When enabled, Spring AI can select only supplied candidate IDs within the configured decision deadline (default 2500ms); invalid, unavailable or late responses use deterministic fallback. Richer coaching is asynchronous and never rewrites saved targets. AI is disabled by default with `AI_ENABLED=false`.
 
 New MVP+ endpoints:
 
@@ -109,9 +109,9 @@ Frontend:
 
 ```powershell
 cd frontend-coach
-npm run typecheck
-npm test
-npm run build
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
 ```
 
 Android debug build, when Android SDK is installed:
@@ -136,7 +136,31 @@ cd android
 
 Use `docs/beta-smoke-test.md` for the full private-beta checklist.
 
-## Production
+## Strength Beta And Reproducible APK
+
+The five main views are Today, Train, Progress, Coach and Profile. Existing routes and timed routines remain available. New custom routines default to strength with numeric load/repetition prescriptions; warm-ups do not drive progression. Offline summaries are previews until official sync.
+
+Build a fresh debug APK for a phone on the same Wi-Fi (replace the address with the PC's reachable backend):
+
+```powershell
+cd frontend-coach
+npm.cmd run android:apk -- http://192.168.1.20:8081
+```
+
+The build uses isolated temporary Gradle output folders and prints the artifact path, build ID, version code and SHA-256. Output: `frontend-coach/android/app/build/outputs/apk/debug/app-debug.apk`; metadata: `density-build.json` in the same ignored folder. `10.0.2.2` is emulator-only. The backend must also be updated for strength/sync APIs.
+
+Verification and rollout details: [Strength-first implementation](docs/strength-first-implementation.md). Optional challenges/reminders remain disabled unless `VITE_ENGAGEMENT_ENABLED=true` at build time; physical-device acceptance is required before enabling them.
+
+## Mobile Feature Pass (2026-10-31)
+
+Current functional/technical contracts: [Mobile FSD/TDD](docs/mobile-first-fsd-tdd.md).
+Architecture trade-offs: [Revision/outbox ADR](docs/adr/001-mobile-revisions-and-atomic-outbox.md).
+Fresh test results, artifact hash and remaining gates: [Mobile verification](docs/mobile-first-verification.md).
+Upgrade, conflict recovery and physical-phone acceptance: [Recovery runbook](docs/mobile-recovery-runbook.md).
+PlantUML sources are under `docs/diagrams/mobile-*.puml`. The APK is an internal
+debug artifact until the documented device, mutation and dependency gates close.
+
+## Production Deployment
 
 Use the Docker production stack:
 

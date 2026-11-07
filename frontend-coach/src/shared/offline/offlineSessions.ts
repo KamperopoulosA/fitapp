@@ -8,11 +8,12 @@ import type {
   NextTargetClassificationDto,
 } from '../api/dtos';
 import type { WorkoutTemplate } from '../../features/templates/types';
+import { accountStorage } from './accountScope';
 
 const OFFLINE_SESSIONS_KEY = 'densityCoach.offlineSessions';
 const OFFLINE_TEMPLATES_KEY = 'densityCoach.offlineTemplates';
 
-export function createOfflineSession(template: WorkoutTemplate, clientRequestId: string): SessionDto {
+export function createOfflineSession(template: WorkoutTemplate, clientRequestId: string, persist = true): SessionDto {
   const now = new Date().toISOString();
   const sessionId = `local-${crypto.randomUUID()}`;
   const templateDto = toTemplateDtoFromWorkoutTemplate(template);
@@ -20,33 +21,41 @@ export function createOfflineSession(template: WorkoutTemplate, clientRequestId:
 
   const session: SessionDto = {
     id: sessionId,
+    routineRevisionId: template.routineRevisionId,
+    workoutMode: template.workoutMode ?? 'TIMED',
     templateId: template.id,
     templateName: template.name,
     status: 'ACTIVE',
     intervalType: template.intervalType === 'Density' ? 'DENSITY' : 'EMOM',
     startedAt: now,
     plannedSets: template.exercises.flatMap((exercise) =>
-      Array.from({ length: exercise.sets }, (_, index) => ({
+      Array.from({ length: exercise.setPlans?.length || exercise.sets + (exercise.warmupSets ?? 0) }, (_, index) => {
+        const spec = exercise.setPlans?.[index]; const p = spec?.prescription ?? (exercise.prescription ? { ...exercise.prescription, setRole: index < (exercise.warmupSets ?? 0) ? 'WARMUP' as const : exercise.prescription.setRole } : undefined);
+        return ({
         id: `${sessionId}-${exercise.id}-${index + 1}`,
         exerciseId: exercise.id,
         exerciseName: exercise.name,
         setNumber: index + 1,
-        targetValue: exercise.target.value,
-        targetUnit: exercise.target.unit === 'seconds' ? 'SECONDS' : 'REPS',
+        targetValue: p?.repMin ?? exercise.target.value,
+        targetUnit: p ? p.targetKind === 'DURATION' ? 'SECONDS' : 'REPS' : exercise.target.unit === 'seconds' ? 'SECONDS' : 'REPS',
         exerciseFamily: exercise.exerciseFamily ?? exercise.name,
         variationName: exercise.variationName ?? exercise.name,
         variationRank: exercise.variationRank ?? 1,
-        defaultLoadKg: exercise.defaultLoadKg,
+        defaultLoadKg: p?.loadKg ?? exercise.defaultLoadKg,
         benchmarkEligible: exercise.benchmarkEligible ?? false,
+        prescription: p,
+        setKey: spec?.setKey ?? `${exercise.id}:${index + 1}`, targetRir: spec?.targetRir, groupId: exercise.groupId, groupRestSeconds: exercise.groupRestSeconds,
         sessionOrder: sessionOrder++,
-      })),
+      }); }),
     ),
     setLogs: [],
   };
 
-  saveOfflineSession(session);
-  saveOfflineTemplate(templateDto);
-  localStorage.setItem(`densityCoach.offlineSessionRequest.${sessionId}`, clientRequestId);
+  if (persist) {
+    saveOfflineSession(session);
+    saveOfflineTemplate(templateDto);
+    accountStorage.setItem(`densityCoach.offlineSessionRequest.${sessionId}`, clientRequestId);
+  }
   return session;
 }
 
@@ -58,7 +67,7 @@ export function getOfflineSession(sessionId: string | null): SessionDto | null {
 export function saveOfflineSession(session: SessionDto) {
   const sessions = readRecord<SessionDto>(OFFLINE_SESSIONS_KEY);
   sessions[session.id] = session;
-  localStorage.setItem(OFFLINE_SESSIONS_KEY, JSON.stringify(sessions));
+  accountStorage.setItem(OFFLINE_SESSIONS_KEY, JSON.stringify(sessions));
 }
 
 export function appendOfflineSetLog(sessionId: string, log: SessionDto['setLogs'][number]) {
@@ -76,7 +85,7 @@ export function getOfflineTemplate(templateId: string | null): TemplateDto | nul
 function saveOfflineTemplate(template: TemplateDto) {
   const templates = readRecord<TemplateDto>(OFFLINE_TEMPLATES_KEY);
   templates[template.id] = template;
-  localStorage.setItem(OFFLINE_TEMPLATES_KEY, JSON.stringify(templates));
+  accountStorage.setItem(OFFLINE_TEMPLATES_KEY, JSON.stringify(templates));
 }
 
 export function saveDevOfflineTemplate(template: TemplateDto) {
@@ -121,7 +130,7 @@ export function listOfflineHistorySessions(): HistorySessionDto[] {
     .map((session) => {
       const firstSet = session.plannedSets[0];
       const summary = buildOfflineSummary(session);
-      return {
+    return {
         sessionId: session.id,
         date: session.completedAt ?? session.startedAt,
         templateName: session.templateName,
@@ -145,8 +154,7 @@ export function buildOfflineSummary(session: SessionDto): SessionSummaryDto {
   const skippedSets = session.setLogs.filter((log) => log.status === 'SKIPPED').length;
   const completedSets = session.setLogs.filter((log) => log.status === 'COMPLETED').length;
   const classification: NextTargetClassificationDto = failedSets > 0 || skippedSets > 0 ? 'HARD' : 'NORMAL';
-  const targetText = plannedTargetText || 'Repeat this target';
-  const exerciseTargets = blocks.map((block, index) => ({
+  const exerciseTargets = session.workoutMode === 'STRENGTH' ? previewProgression(session) : blocks.map((block, index) => ({
     id: `${session.id}-${block.exerciseId}-next`,
     exerciseId: block.exerciseId,
     exerciseName: block.name,
@@ -161,6 +169,7 @@ export function buildOfflineSummary(session: SessionDto): SessionSummaryDto {
     displayOrder: index + 1,
   }));
 
+  const targetText = exerciseTargets.map(t => `${t.exerciseName}: ${t.targetText}`).join(' / ') || plannedTargetText || 'Repeat this target';
   return {
     sessionId: session.id,
     templateName: session.templateName,
@@ -200,12 +209,12 @@ export function buildOfflineSummary(session: SessionDto): SessionSummaryDto {
       exerciseId: blocks[0]?.exerciseId ?? session.templateId,
       exerciseName: blocks[0]?.name ?? session.templateName,
       classification,
-      decision: 'REPEAT',
+      decision: exerciseTargets.some(t => t.decision === 'REDUCE_LOAD') ? 'REDUCE_LOAD' : exerciseTargets.some(t => t.decision === 'PROGRESS') ? 'PROGRESS' : 'REPEAT',
       decisionSource: 'DETERMINISTIC',
       targetText,
       progressionLever: 'Pending official sync',
       explanation: 'This workout is saved on this device. The trusted backend progression and AI-enhanced decision will appear after sync.',
-      reason: 'Offline summaries use a deterministic repeat preview so you can keep moving without losing data.',
+      reason: 'Device preview is provisional. Sync produces the official progression target.',
       whyThisTarget: 'After sync, the backend ProgressionEngine will calculate the official target and the AI layer may choose a safe bounded candidate.',
       confidence: 0.5,
       exerciseTargets,
@@ -240,7 +249,7 @@ export function buildOfflineTimeline(session: SessionDto): SessionTimelineDto {
 
 function readRecord<T>(key: string): Record<string, T> {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, T>;
+    return JSON.parse(accountStorage.getItem(key) ?? '{}') as Record<string, T>;
   } catch {
     return {};
   }
@@ -318,10 +327,13 @@ function toTemplateDtoFromWorkoutTemplate(template: WorkoutTemplate): TemplateDt
     variationRank: exercise.variationRank ?? index + 1,
     defaultLoadKg: exercise.defaultLoadKg,
     benchmarkEligible: exercise.benchmarkEligible ?? false,
+    prescription: exercise.prescription,
+    warmupSets: exercise.warmupSets,
   }));
 
   return {
     id: template.id,
+    workoutMode: template.workoutMode ?? 'TIMED',
     name: template.name,
     category: template.category.toUpperCase() as TemplateDto['category'],
     focus: template.focus,
@@ -349,7 +361,10 @@ function toTemplateDtoFromWorkoutTemplate(template: WorkoutTemplate): TemplateDt
       variationRank: exercise.variationRank,
       defaultLoadKg: exercise.defaultLoadKg,
       benchmarkEligible: exercise.benchmarkEligible,
+      prescription: exercise.prescription,
+      warmupSets: exercise.warmupSets,
     })),
     exercises,
   };
 }
+import { previewProgression } from '../../features/strength/previewProgression';

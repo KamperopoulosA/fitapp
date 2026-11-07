@@ -1,13 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { IDBFactory } from 'fake-indexeddb';
 import {
   getIdMapRecord,
   listOfflineMutations,
   removeOfflineMutations,
   saveIdMapping,
   saveOfflineMutation,
+  commitOfflineChanges,
+  getCachedSession,
 } from './offlineDb';
 
 describe('offline db', () => {
+  beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()));
+  it('rolls back the snapshot and outbox together on a synchronous storage failure', async () => {
+    await expect(commitOfflineChanges([{ store: 'sessions', id: 'atomic', value: { status: 'ACTIVE' } }], [{
+      clientMutationId: 'uncloneable', operation: 'START_SESSION', body: { unsupported: () => undefined },
+    }])).rejects.toThrow();
+    expect(await getCachedSession('atomic')).toBeNull();
+    expect((await listOfflineMutations()).find(m => m.clientMutationId === 'uncloneable')).toBeUndefined();
+  });
+  it('refuses a memory-only save when durable storage is unavailable', async () => {
+    vi.stubGlobal('indexedDB', undefined);
+    await expect(commitOfflineChanges([{ store: 'sessions', id: 'lost', value: {} }])).rejects.toThrow('Nothing was saved');
+  });
   it('persists queued mutations in the durable offline store', async () => {
     await saveOfflineMutation({
       clientMutationId: 'mutation-1',

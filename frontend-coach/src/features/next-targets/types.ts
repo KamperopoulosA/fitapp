@@ -1,4 +1,5 @@
 export type NextTarget = {
+  generatedFromSessionId?: string;
   templateName: string;
   exercise: string;
   classification: 'EASY' | 'NORMAL' | 'HARD' | 'FAILED' | 'DELOAD';

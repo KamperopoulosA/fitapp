@@ -33,15 +33,15 @@ export function HistoryPage() {
     <div className="space-y-6">
       <div>
         <p className="section-kicker">History</p>
-        <h2 className="mt-3 text-3xl font-black tracking-tight text-[#141722] sm:text-5xl">Previous density sessions</h2>
-        <p className="mt-3 max-w-2xl text-base font-medium leading-7 text-[#3f414a]">
+        <h2 className="mt-3 text-3xl font-black text-[var(--text)] sm:text-5xl">Previous density sessions</h2>
+        <p className="mt-3 max-w-2xl text-base font-medium leading-7 text-[var(--muted)]">
           See what you did before, the target it produced, and what to do next.
         </p>
       </div>
 
       {historyQuery.isLoading ? (
         <Card title="Loading history" action={<StatusPill label="Loading" tone="muted" />}>
-          <p className="text-sm text-slate-600">Getting previous sessions from the API.</p>
+          <p className="text-sm text-[var(--muted)]">Getting previous sessions from the API.</p>
         </Card>
       ) : historyQuery.isError ? (
         <ApiErrorCard title="History unavailable" message={historyQuery.error.message} actionHref="/today" />
@@ -51,16 +51,16 @@ export function HistoryPage() {
             <Card title="Exercise Progress" action={<StatusPill label={trendQuery.data.trendText} tone="review" />}>
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className="metric-tile">
-                  <p className="text-sm text-slate-500">{trendQuery.data.exerciseName}</p>
-                  <p className="text-2xl font-black text-slate-950">{trendQuery.data.currentTotalReps}</p>
+                  <p className="text-sm text-[var(--muted)]">{trendQuery.data.exerciseName}</p>
+                  <p className="text-2xl font-black text-[var(--text)]">{trendQuery.data.currentTotalReps}</p>
                 </div>
-                <div className="rounded-xl bg-[#e7fbf8] p-4">
-                  <p className="text-sm text-slate-500">Previous</p>
-                  <p className="text-2xl font-black text-slate-950">{trendQuery.data.previousTotalReps}</p>
+                <div className="rounded-lg bg-[var(--positive-bg)] p-4">
+                  <p className="text-sm text-[var(--muted)]">Previous</p>
+                  <p className="text-2xl font-black text-[var(--text)]">{trendQuery.data.previousTotalReps}</p>
                 </div>
-                <div className="rounded-xl bg-[#fff8ec] p-4">
-                  <p className="text-sm text-slate-500">Target complete</p>
-                  <p className="text-2xl font-black text-slate-950">{trendQuery.data.completedTargetPercent}%</p>
+                <div className="rounded-lg bg-[var(--work-bg)] p-4">
+                  <p className="text-sm text-[var(--muted)]">Target complete</p>
+                  <p className="text-2xl font-black text-[var(--text)]">{trendQuery.data.completedTargetPercent}%</p>
                 </div>
                 <Link className="primary-button" to={`/history/exercises/${trendQuery.data.exerciseId}`}>
                   Open Timeline

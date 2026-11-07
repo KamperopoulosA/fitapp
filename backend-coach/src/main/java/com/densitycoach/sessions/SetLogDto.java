@@ -17,7 +17,8 @@ public record SetLogDto(
     Double loadKg,
     String variationName,
     boolean usedBodyweightFallback,
-    Instant loggedAt
+    Instant loggedAt,
+    Integer rir
 ) {
   public static SetLogDto from(SetLog log) {
     var plannedSet = log.getPlannedSet();
@@ -34,7 +35,7 @@ public record SetLogDto(
         log.getLoadKg(),
         log.getVariationName(),
         log.isUsedBodyweightFallback(),
-        log.getLoggedAt()
+        log.getLoggedAt(), log.getRir()
     );
   }
 }

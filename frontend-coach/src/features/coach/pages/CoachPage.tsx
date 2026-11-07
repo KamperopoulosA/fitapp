@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { coachStatusLabel } from '../coachStatusCopy';
 import { ApiErrorCard } from '../../../shared/components/ApiErrorCard';
 import { Card } from '../../../shared/components/Card';
 import { StatusPill } from '../../../shared/components/StatusPill';
@@ -54,27 +55,27 @@ export function CoachPage() {
       <div className="toolbar-band">
         <div>
           <p className="section-kicker">Coach</p>
-          <h2 className="page-title">Private AI-ready progression</h2>
+          <h2 className="page-title">Your training coach</h2>
         </div>
-        <StatusPill label={insight?.aiStatus ?? 'Loading'} tone={coachTone} />
+        <StatusPill label={coachStatusLabel(insight?.aiStatus)} tone={coachTone} />
       </div>
 
       {insightQuery.isError ? (
         <ApiErrorCard title="Coach unavailable" message={insightQuery.error.message} actionHref="/today" />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
-          <Card title={insight?.headline ?? 'Coach insight'} action={<StatusPill label={insight?.aiStatus ?? 'Loading'} tone={coachTone} />}>
+          <Card title={insight?.headline ?? 'Coach insight'} action={<StatusPill label={coachStatusLabel(insight?.aiStatus)} tone={coachTone} />}>
             {insight ? (
               <div className="space-y-4">
                 {insight.aiStatus === 'PENDING' && (
-                  <p className="rounded-lg bg-[#eef0ff] px-4 py-3 text-sm font-bold text-[#303a8f]">
+                  <p className="rounded-lg bg-[var(--info-bg)] px-4 py-3 text-sm font-bold text-[var(--info-text)]">
                     Coach insight is generating. This card refreshes automatically while the deterministic target is ready to use.
                   </p>
                 )}
-                <p className="text-lg font-black leading-7 text-[#111318]">{insight.summary}</p>
-                <div className="rounded-lg bg-[#f8faf8] p-4">
-                  <p className="text-xs font-black uppercase tracking-[0.14em] text-[#58716c]">Next target</p>
-                  <p className="mt-2 text-xl font-black text-[#111318]">{insight.nextTargetText}</p>
+                <p className="text-lg font-black leading-7 text-[var(--text)]">{insight.summary}</p>
+                <div className="rounded-lg bg-[var(--canvas)] p-4">
+                  <p className="text-xs font-black uppercase text-[var(--muted)]">Next target</p>
+                  <p className="mt-2 text-xl font-black text-[var(--text)]">{insight.nextTargetText}</p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <ListBlock title="Cues" items={insight.coachingCues} empty="No extra cues yet." />
@@ -82,7 +83,7 @@ export function CoachPage() {
                 </div>
               </div>
             ) : (
-              <p className="text-sm font-semibold text-[#686a73]">Loading coach insight...</p>
+              <p className="text-sm font-semibold text-[var(--muted)]">Loading coach insight...</p>
             )}
           </Card>
 
@@ -179,7 +180,7 @@ export function CoachPage() {
                   {updateProfile.isPending ? 'Saving...' : 'Save Profile'}
                 </button>
                 {updateProfile.isSuccess && (
-                  <p className="rounded-lg bg-[#e8fbf8] px-4 py-3 text-sm font-bold text-[#006f64]">
+                  <p className="rounded-lg bg-[var(--positive-bg)] px-4 py-3 text-sm font-bold text-[var(--accent)]">
                     Training profile saved for future coach insights.
                   </p>
                 )}
@@ -199,9 +200,9 @@ export function CoachPage() {
 
 function ListBlock({ title, items, empty }: { title: string; items: string[]; empty: string }) {
   return (
-    <div className="rounded-lg border border-[#d9dde2] bg-white p-4">
-      <p className="text-xs font-black uppercase tracking-[0.14em] text-[#58716c]">{title}</p>
-      <ul className="mt-3 space-y-2 text-sm font-semibold text-[#30323b]">
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4">
+      <p className="text-xs font-black uppercase text-[var(--muted)]">{title}</p>
+      <ul className="mt-3 space-y-2 text-sm font-semibold text-[var(--text)]">
         {(items.length > 0 ? items : [empty]).map((item) => (
           <li key={item}>{item}</li>
         ))}

@@ -12,6 +12,11 @@ public record LogSetRequest(
     Double loadKg,
     String variationName,
     Boolean usedBodyweightFallback,
-    String clientRequestId
+    String clientRequestId,
+    @Min(0) @jakarta.validation.constraints.Max(10) Integer rir
 ) {
+  public LogSetRequest(String blockId, int setNumber, int completedReps, SetLogStatus status, Double loadKg,
+      String variationName, Boolean usedBodyweightFallback, String clientRequestId) {
+    this(blockId, setNumber, completedReps, status, loadKg, variationName, usedBodyweightFallback, clientRequestId, null);
+  }
 }

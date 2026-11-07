@@ -67,6 +67,13 @@ public class NextTargetService {
   }
 
   @Transactional(readOnly = true)
+  public NextTarget ownedTarget(UUID id, String templateId) {
+    return repository.findById(id).filter(target -> currentUser.id().equals(target.getUserId())
+        && templateId.equals(target.getTemplateId()))
+        .orElseThrow(() -> new NotFoundException("Recommendation not found"));
+  }
+
+  @Transactional(readOnly = true)
   public NextTarget getForSession(TrainingSession session) {
     return repository.findByUserIdAndGeneratedFromSessionId(currentUser.id(), session.getId())
         .orElseThrow(() -> new NotFoundException("No summary target found for session: " + session.getId()));

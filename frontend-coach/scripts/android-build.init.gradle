@@ -1,0 +1,7 @@
+def outputRoot = gradle.startParameter.projectProperties['densityBuildRoot']
+if (outputRoot) {
+    gradle.beforeProject { project ->
+        def name = project.path == ':' ? '_root' : project.path.substring(1).replace(':', '-')
+        project.layout.buildDirectory.set(new File(outputRoot, name))
+    }
+}

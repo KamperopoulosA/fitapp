@@ -20,6 +20,21 @@ import java.util.UUID;
 @Entity
 @Table(name = "training_sessions")
 public class TrainingSession {
+  private String routineRevisionId;
+  private String scheduleOccurrenceId;
+  public String getRoutineRevisionId() { return routineRevisionId; }
+  public void setRoutineRevisionId(String id) { routineRevisionId = id; }
+  public String getScheduleOccurrenceId() { return scheduleOccurrenceId; }
+  public void setScheduleOccurrenceId(String id) { scheduleOccurrenceId = id; }
+  @Enumerated(EnumType.STRING)
+  private com.densitycoach.training.WorkoutMode workoutMode = com.densitycoach.training.WorkoutMode.TIMED;
+  private UUID appliedTargetId;
+  public com.densitycoach.training.WorkoutMode getWorkoutMode() { return workoutMode; }
+  public void setWorkoutMode(com.densitycoach.training.WorkoutMode value) { workoutMode = value; }
+  public UUID getAppliedTargetId() { return appliedTargetId; }
+  public void setAppliedTargetId(UUID value) { appliedTargetId = value; }
+  public void setStartedAt(Instant value) { startedAt = value; }
+  public void setCompletedAt(Instant value) { completedAt = value; }
   @Id
   @GeneratedValue
   private UUID id;

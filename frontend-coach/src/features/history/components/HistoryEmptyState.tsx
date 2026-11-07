@@ -9,7 +9,7 @@ type HistoryEmptyStateProps = {
 export function HistoryEmptyState({ isFiltered = false, onClearFilter }: HistoryEmptyStateProps) {
   return (
     <Card title={isFiltered ? 'No matching sessions' : 'No sessions yet'}>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-[var(--muted)]">
         {isFiltered
           ? 'Try a different template or exercise filter.'
           : 'Finish an active session to build your history.'}
@@ -33,7 +33,7 @@ export function HistoryEmptyState({ isFiltered = false, onClearFilter }: History
         )}
         <Link
           to="/today"
-          className="inline-flex justify-center rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50"
+          className="inline-flex justify-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-bold text-[var(--text)] hover:bg-[var(--subtle)]"
         >
           Return to Today
         </Link>

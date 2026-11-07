@@ -17,7 +17,11 @@ public record NextTargetItemDto(
     Integer benchmarkCooldownDays,
     double confidence,
     int displayOrder,
-    ProgressionSnapshotDto snapshot
+    ProgressionSnapshotDto snapshot,
+    com.densitycoach.training.SetPrescription prescription,
+    String ruleVersion,
+    Integer targetSets,
+    java.util.List<com.densitycoach.training.SetPlan> setPlans
 ) {
   public static NextTargetItemDto from(NextTargetItem item) {
     return new NextTargetItemDto(
@@ -35,7 +39,7 @@ public record NextTargetItemDto(
         item.getBenchmarkCooldownDays(),
         item.getConfidence(),
         item.getDisplayOrder(),
-        null
+        null, item.getPrescription(), item.getPrescription() == null ? "progression-v2" : "strength-v2", item.getTargetSets(), item.getSetPlans()
     );
   }
 
@@ -55,7 +59,7 @@ public record NextTargetItemDto(
         benchmarkCooldownDays,
         confidence,
         displayOrder,
-        snapshot
+        snapshot, prescription, ruleVersion, targetSets, setPlans
     );
   }
 }

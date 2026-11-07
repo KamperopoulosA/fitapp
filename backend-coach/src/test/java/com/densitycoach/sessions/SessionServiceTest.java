@@ -58,7 +58,9 @@ class SessionServiceTest {
   @Test
   void completionDelegatesNextTargetGenerationAndBuildsSummary() {
     var sessionId = UUID.randomUUID();
-    var session = new TrainingSession("push-b", "Push B", IntervalType.DENSITY);
+    var owner = UUID.randomUUID();
+    when(currentUser.id()).thenReturn(owner);
+    var session = new TrainingSession("push-b", "Push B", IntervalType.DENSITY, null, owner);
     var nextTarget = new NextTarget(
         "push-b",
         "Push B",

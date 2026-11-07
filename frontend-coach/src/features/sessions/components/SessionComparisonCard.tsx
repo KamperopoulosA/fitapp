@@ -9,17 +9,17 @@ export function SessionComparisonCard({ result }: SessionComparisonCardProps) {
   return (
     <Card title="Session result">
       <div className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-md bg-slate-50 p-3">
-          <p className="text-sm text-slate-500">Previous target</p>
-          <p className="mt-1 text-lg font-bold text-slate-950">{result.plannedTarget}</p>
+        <div className="rounded-md bg-[var(--subtle)] p-3">
+          <p className="text-sm text-[var(--muted)]">Previous target</p>
+          <p className="mt-1 text-lg font-bold text-[var(--text)]">{result.plannedTarget}</p>
         </div>
-        <div className="rounded-md bg-teal-50 p-3">
-          <p className="text-sm text-slate-500">You completed</p>
-          <p className="mt-1 text-lg font-bold text-slate-950">{result.completedResult}</p>
+        <div className="rounded-md bg-[var(--positive-bg)] p-3">
+          <p className="text-sm text-[var(--muted)]">You completed</p>
+          <p className="mt-1 text-lg font-bold text-[var(--text)]">{result.completedResult}</p>
         </div>
-        <div className="rounded-md bg-[#fff8ec] p-3">
-          <p className="text-sm text-slate-500">Next target</p>
-          <p className="mt-1 text-lg font-bold text-slate-950">{result.nextTarget.target}</p>
+        <div className="rounded-md bg-[var(--work-bg)] p-3">
+          <p className="text-sm text-[var(--muted)]">Next target</p>
+          <p className="mt-1 text-lg font-bold text-[var(--text)]">{result.nextTarget.target}</p>
         </div>
       </div>
     </Card>

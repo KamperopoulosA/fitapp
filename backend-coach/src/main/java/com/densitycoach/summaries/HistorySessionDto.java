@@ -16,6 +16,7 @@ public record HistorySessionDto(
     NextTargetClassification classification,
     String nextTargetText,
     List<String> prLabels,
-    boolean benchmarkRecorded
+    boolean benchmarkRecorded,
+    com.densitycoach.training.WorkoutMode workoutMode
 ) {
 }

@@ -39,6 +39,10 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!name.trim()) {
+      setFormError('Enter a routine name.');
+      return;
+    }
     const workSeconds = parseTimeToSeconds(workTime, 45);
     const restSeconds = parseTimeToSeconds(restTime, 15);
     const parsedBlocks = blocks
@@ -65,7 +69,8 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
 
     const totalSets = parsedBlocks.reduce((sum, block) => sum + block.parsedSets!, 0);
 
-    await onCreate({
+    try {
+      await onCreate({
       name,
       category: 'PUSH',
       focus: `${parsedBlocks.map((block) => block.name).join(' + ')} density practice`,
@@ -86,25 +91,28 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
           variationRank: 1,
           benchmarkEligible: false,
         })),
-    });
+      });
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'The routine could not be saved. Please try again.');
+    }
   };
 
   return (
-    <Card title="Custom template">
+    <Card title="Work and rest intervals">
       <form className="space-y-4" onSubmit={submit}>
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="text-sm font-semibold text-slate-700 sm:col-span-3 lg:col-span-1">
+          <label className="text-sm font-semibold text-[var(--muted)] sm:col-span-3 lg:col-span-1">
             Name
             <input
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+              className="mt-1 w-full rounded-md border border-[var(--border)] px-3 py-2"
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
           </label>
-          <label className="text-sm font-semibold text-slate-700">
+          <label className="text-sm font-semibold text-[var(--muted)]">
             Work time
             <input
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+              className="mt-1 w-full rounded-md border border-[var(--border)] px-3 py-2"
               inputMode="numeric"
               placeholder="00:45"
               value={workTime}
@@ -112,10 +120,10 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
               onChange={(event) => setWorkTime(event.target.value)}
             />
           </label>
-          <label className="text-sm font-semibold text-slate-700">
+          <label className="text-sm font-semibold text-[var(--muted)]">
             Rest time
             <input
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+              className="mt-1 w-full rounded-md border border-[var(--border)] px-3 py-2"
               inputMode="numeric"
               placeholder="00:15"
               value={restTime}
@@ -127,9 +135,9 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-teal-700">Exercise blocks</p>
+            <p className="text-sm font-bold uppercase text-teal-700">Exercise blocks</p>
             <button
-              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50"
+              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-bold text-[var(--text)] hover:bg-[var(--subtle)]"
               type="button"
               onClick={() =>
                 setBlocks((currentBlocks) => [
@@ -148,9 +156,9 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
           </div>
 
           {blocks.map((block, index) => (
-            <div key={block.id} className="rounded-md border border-slate-200 bg-slate-50 p-3">
+            <div key={block.id} className="rounded-md border border-[var(--border)] bg-[var(--subtle)] p-3">
               <div className="mb-3 flex items-center justify-between gap-3">
-                <p className="text-sm font-bold text-slate-900">Block {index + 1}</p>
+                <p className="text-sm font-bold text-[var(--text)]">Block {index + 1}</p>
                 <button
                   className="rounded-md px-2 py-1 text-xs font-bold text-rose-700 hover:bg-rose-50 disabled:text-slate-400 disabled:hover:bg-transparent"
                   disabled={blocks.length === 1}
@@ -161,10 +169,10 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
                 </button>
               </div>
               <div className="grid gap-3 sm:grid-cols-[1fr_96px_96px]">
-                <label className="text-sm font-semibold text-slate-700">
+                <label className="text-sm font-semibold text-[var(--muted)]">
                   Exercise
                   <input
-                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                    className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
                     value={block.name}
                     onChange={(event) =>
                       setBlocks((currentBlocks) =>
@@ -175,10 +183,10 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
                     }
                   />
                 </label>
-                <label className="text-sm font-semibold text-slate-700">
+                <label className="text-sm font-semibold text-[var(--muted)]">
                   Sets
                   <input
-                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                    className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
                     inputMode="numeric"
                     pattern="[0-9]*"
                     type="text"
@@ -192,10 +200,10 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
                     }
                   />
                 </label>
-                <label className="text-sm font-semibold text-slate-700">
+                <label className="text-sm font-semibold text-[var(--muted)]">
                   Reps
                   <input
-                    className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2"
+                    className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
                     inputMode="numeric"
                     pattern="[0-9]*"
                     type="text"
@@ -221,7 +229,7 @@ export function CustomTemplateForm({ onCreate, isPending, error }: CustomTemplat
           disabled={isPending || blocks.every((block) => !block.name.trim())}
           type="submit"
         >
-          {isPending ? 'Saving...' : 'Add Template'}
+          {isPending ? 'Saving...' : 'Save timed routine'}
         </button>
       </form>
       {formError && <p className="mt-3 text-sm font-semibold text-rose-700">{formError}</p>}

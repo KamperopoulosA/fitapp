@@ -1,139 +1,59 @@
-import { Link } from 'react-router-dom';
-import { Card } from '../../../shared/components/Card';
-import { StatusPill } from '../../../shared/components/StatusPill';
-import { useHistorySessionsQuery } from '../../history/hooks';
-import { NextTargetCard } from '../../next-targets/components/NextTargetCard';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Play } from 'lucide-react';
+import { useTemplatesQuery, useStartSessionMutation } from '../../templates/hooks';
 import { useLatestNextTargetQuery } from '../../next-targets/hooks';
-import { TemplateCard } from '../../templates/components/TemplateCard';
-import { useStartSessionMutation, useTemplatesQuery } from '../../templates/hooks';
-import { unlockTimerAudio } from '../../active-session/utils/timerAudio';
-import { useCoachInsightQuery } from '../../coach/hooks';
-import { useProgressOverviewQuery } from '../../progress/hooks';
+import { useActiveSessionQuery } from '../../active-session/hooks';
+import { listOfflineSessions } from '../../../shared/offline/offlineSessions';
+import { dateInZone, getDashboard, getSchedule, getSettings } from '../../strength/workspaceApi';
+import { listCachedSessions } from '../../../shared/offline/offlineDb';
+import { startStrengthSession } from '../../strength/api';
+import { NetworkError } from '../../../shared/offline/workoutQueue';
 
 export function TodayPage() {
-  const templatesQuery = useTemplatesQuery();
-  const nextTargetQuery = useLatestNextTargetQuery();
-  const historyQuery = useHistorySessionsQuery();
-  const coachInsightQuery = useCoachInsightQuery();
-  const progressOverviewQuery = useProgressOverviewQuery();
-  const startSession = useStartSessionMutation();
-  const templates = templatesQuery.data ?? [];
-  const latestTarget = nextTargetQuery.data;
-  const recommendedTemplate = templates.find((template) => template.name === latestTarget?.templateName)
-    ?? templates.find((template) => template.name === 'Pull A')
-    ?? templates[0];
-  const lastSession = historyQuery.data?.[0];
-
-  return (
-    <div className="space-y-7">
-      <div className="toolbar-band">
-        <div>
-          <p className="section-kicker">Today</p>
-          <h2 className="page-title">Coach Home</h2>
-        </div>
-        <StatusPill label={progressOverviewQuery.data?.recoveryFlag ?? 'Ready'} tone={progressOverviewQuery.data?.recoveryFlag === 'Watch recovery' ? 'review' : 'ready'} />
-      </div>
-
-      <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-        {nextTargetQuery.isLoading ? (
-          <Card title="Next target" action={<StatusPill label="Loading" tone="muted" />}>
-            <p className="text-sm text-slate-600">Loading the latest progression target.</p>
-          </Card>
-        ) : nextTargetQuery.isError || !latestTarget ? (
-          <Card title="Next target" action={<StatusPill label="Empty" tone="muted" />}>
-            <p className="text-sm text-slate-600">Complete a session to generate the first next target.</p>
-            <Link to="/routines" className="primary-button mt-4">
-              Choose Routine
-            </Link>
-          </Card>
-        ) : (
-          <NextTargetCard target={nextTargetQuery.data} />
-        )}
-        <Card title="Start recommended session" action={<StatusPill label="Ready" tone="ready" />}>
-          {recommendedTemplate ? (
-            <div className="space-y-4">
-              <div className="rounded-lg bg-[#f8faf8] p-5">
-                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#777984]">Recommended template</p>
-                <p className="mt-2 text-4xl font-black text-[#111318]">{recommendedTemplate.name}</p>
-                <p className="mt-3 text-sm font-semibold text-[#3f414a]">
-                  {recommendedTemplate.durationMinutes} min / {recommendedTemplate.plannedSets} sets
-                </p>
-              </div>
-              <button
-                className="primary-button w-full"
-                disabled={startSession.isPending}
-                onClick={() => {
-                  void unlockTimerAudio();
-                  startSession.mutate(recommendedTemplate);
-                }}
-                type="button"
-              >
-                {startSession.isPending ? 'Starting...' : `Start ${recommendedTemplate.name}`}
-              </button>
-              <Link to="/routines" className="block text-center text-sm font-black uppercase tracking-[0.08em] text-[#0f8b7e]">
-                Change template
-              </Link>
-            </div>
-          ) : (
-            <p className="text-sm text-slate-600">No template is available yet.</p>
-          )}
-        </Card>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
-        <Card title={coachInsightQuery.data?.headline ?? 'Coach insight'} action={<StatusPill label={coachInsightQuery.data?.aiStatus ?? 'Loading'} tone="review" />}>
-          {coachInsightQuery.isLoading ? (
-            <p className="text-sm text-slate-600">Loading coach insight.</p>
-          ) : coachInsightQuery.isError ? (
-            <p className="text-sm font-bold text-rose-700">{coachInsightQuery.error.message}</p>
-          ) : coachInsightQuery.data ? (
-            <div className="space-y-3">
-              <p className="text-base font-black leading-7 text-[#111318]">{coachInsightQuery.data.summary}</p>
-              <p className="rounded-lg bg-[#e9f5f2] px-4 py-3 text-sm font-bold text-[#0c6f65]">
-                {coachInsightQuery.data.nextTargetText}
-              </p>
-            </div>
-          ) : null}
-        </Card>
-        <Card title="Last session result">
-          {lastSession ? (
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="metric-tile">
-                <p className="text-sm text-slate-500">Template</p>
-                <p className="font-bold text-slate-950">{lastSession.templateName}</p>
-              </div>
-              <div className="rounded-xl bg-[#e7fbf8] p-4">
-                <p className="text-sm text-slate-500">Completed</p>
-                <p className="font-bold text-slate-950">{lastSession.completedResult}</p>
-              </div>
-              <div className="rounded-xl bg-[#fff8ec] p-4">
-                <p className="text-sm text-slate-500">Next</p>
-                <p className="font-bold text-slate-950">{lastSession.nextTargetText}</p>
-              </div>
-            </div>
-          ) : (
-            <p className="text-sm text-slate-600">Finish your first session to see the last result here.</p>
-          )}
-        </Card>
-        <Card title="Quick actions">
-          <div className="grid gap-2 sm:grid-cols-4">
-            <Link className="primary-button" to="/routines">
-              Routines
-            </Link>
-            <Link className="secondary-button" to="/log">
-              Log
-            </Link>
-            <Link className="secondary-button" to="/progress">
-              Progress
-            </Link>
-            <Link className="secondary-button" to="/history">
-              History
-            </Link>
-          </div>
-        </Card>
-      </div>
-
-      {recommendedTemplate && <TemplateCard template={recommendedTemplate} />}
+  const templates = useTemplatesQuery(); const target = useLatestNextTargetQuery(); const active = useActiveSessionQuery(true);
+  const dashboard = useQuery({ queryKey: ['training-dashboard'], queryFn: getDashboard });
+  const settings = useQuery({ queryKey: ['training-settings'], queryFn: getSettings });
+  const cached = useQuery({ queryKey: ['local-active-sessions'], queryFn: listCachedSessions });
+  const date = dateInZone(settings.data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const schedule = useQuery({ queryKey: ['schedule-today', date], queryFn: () => getSchedule(date, date), enabled: !!settings.data });
+  const timedStart = useStartSessionMutation(); const navigate = useNavigate();
+  const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const snapshots = new Map(listOfflineSessions().map(session => [session.id, session]));
+  for (const session of cached.data ?? []) snapshots.set(session.id, session);
+  const localActive = [...snapshots.values()].find(session =>
+    session.status === 'ACTIVE' && (session.id.startsWith('local-') || active.error instanceof NetworkError));
+  const serverActive = !active.isError && active.data?.status === 'ACTIVE'
+    && !['COMPLETED', 'CANCELLED'].includes(snapshots.get(active.data.id)?.status ?? '') ? active.data : undefined;
+  const session = serverActive ?? localActive;
+  const occurrence = schedule.data?.find(o => !o.restDay && !o.skipped && !o.completed);
+  const recommended = templates.data?.find(t => t.id === (schedule.data ? occurrence?.templateId : dashboard.data?.todayTemplateId));
+  const goal = dashboard.data?.weeklyGoal ?? settings.data?.weeklyGoal ?? 3;
+  const completed = dashboard.data?.completedThisWeek ?? 0;
+  return <div className="space-y-6">
+    <div><p className="section-kicker">Today</p><h1 className="page-title">Your next workout</h1></div>
+    <section className="today-plan space-y-3">
+      {session ? <><h3 className="text-xl font-bold">{session.templateName}</h3><p>A workout is in progress.</p>
+        <Link className="primary-button gap-2" to={`${session.workoutMode === 'STRENGTH' ? '/train/session' : '/sessions/new'}?sessionId=${session.id}`}><Play size={19} />Resume workout</Link></>
+        : recommended ? <><p className="text-sm text-[var(--muted)]">Scheduled today</p><h3 className="text-2xl font-bold">{recommended.name}</h3>
+          <p>{recommended.plannedSets} sets / {recommended.durationMinutes} min</p><button type="button" className="primary-button gap-2" disabled={busy || timedStart.isPending} onClick={async () => {
+            if (recommended.workoutMode !== 'STRENGTH') { timedStart.mutate(recommended); return; }
+            setBusy(true); try { const result = await startStrengthSession(recommended, undefined, occurrence?.id); navigate(`/train/session?sessionId=${result.id}`); }
+            catch (e) { setError(String(e)); } finally { setBusy(false); }
+          }}><Play size={19} />Start workout</button></>
+        : <><h3 className="text-xl font-bold">Choose what to train</h3><p className="text-[var(--muted)]">{completed >= goal ? 'Your weekly goal is complete. Your routines are ready whenever you choose to train again.' : 'Your routines and previous targets are ready.'}</p>
+          <Link className="primary-button" to="/train">Choose routine</Link></>}
+      {error && <p role="alert">{error}</p>}
+    </section>
+    <div className="today-overview">
+    <section className="space-y-2"><h2 className="font-semibold">This week</h2><p className="text-3xl font-bold tabular-nums">{Math.min(completed, goal)} / {goal} workouts</p>
+      <progress className="h-2 w-full accent-teal-700" value={Math.min(completed, goal)} max={goal} aria-label="Weekly training goal" />
+      {!!dashboard.data?.scheduledDue && <p className="text-sm text-[var(--muted)]">{dashboard.data.scheduledCompleted} of {dashboard.data.scheduledDue} scheduled workouts completed</p>}</section>
+    {target.data && <section className="space-y-2 border-s border-[var(--border)] ps-4"><h3 className="font-semibold">Next time / {target.data.templateName}</h3><p className="font-bold">{target.data.target}</p><p className="text-sm text-[var(--muted)]">{target.data.reason}</p>
+      <Link className="secondary-button" to={`/sessions/summary?sessionId=${target.data.generatedFromSessionId}`}>Review next target</Link></section>}
     </div>
-  );
+    {settings.data && !settings.data.onboardingComplete && <Link className="secondary-button" to="/profile">Set your training preferences</Link>}
+    {import.meta.env.VITE_ENGAGEMENT_ENABLED === 'true' && !!dashboard.data?.achievements.length && <section><h3 className="font-semibold">Milestones</h3><ul>{dashboard.data.achievements.map(a => <li key={a}>{a}</li>)}</ul></section>}
+  </div>;
 }

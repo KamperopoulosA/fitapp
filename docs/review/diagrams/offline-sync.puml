@@ -1,0 +1,46 @@
+@startuml
+title Target offline replay contract (proposed corrections)
+actor Athlete
+participant "PIN / AuthProvider" as Auth
+participant "Workout UI" as UI
+database "Account-scoped IndexedDB" as Local
+participant "Sync manager" as Sync
+participant "Backend auth" as ServerAuth
+participant "Mutation service" as Server
+database PostgreSQL as DB
+Athlete -> Auth : unlock cached account with PIN
+Auth --> UI : offlineAuthenticated
+Athlete -> UI : start / log / edit / finish
+UI -> Local : atomic entity + outbox transaction
+Local --> UI : transaction committed
+UI --> Athlete : saved / pending official sync
+... connectivity or backend recovers ...
+Sync -> ServerAuth : GET /me
+alt 401
+  ServerAuth --> Sync : unauthorized
+  Sync -> Local : keep original owner's queue
+  Sync --> UI : Needs login
+else valid original account
+  ServerAuth --> Sync : account identity
+  Sync -> Local : dependency-ordered batch for this owner
+  Local --> Sync : mutations + typed mappings
+  loop each dependency-ready mutation
+    Sync -> Server : mutation ID + payload + dependencies
+    Server -> DB : atomic outcome + idempotent receipt
+    alt applied / previously applied
+      DB --> Server : canonical result and mappings
+      Server --> Sync : durable acknowledgement
+      Sync -> Local : reconcile entities/IDs and acknowledge outbox
+    else conflict / retryable failure
+      Server --> Sync : explicit non-success status
+      Sync -> Local : retain mutation and dependent work
+      Sync --> UI : conflict or retry state
+    end
+  end
+  Sync --> UI : official summary, target and history
+end
+note over Local,Server
+This is the proposed contract, not a claim that the
+current mixed-storage replay implements it correctly.
+end note
+@enduml

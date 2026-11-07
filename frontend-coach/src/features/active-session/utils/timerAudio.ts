@@ -52,6 +52,17 @@ export function isTimerAudioUnlocked() {
 }
 
 export function playTimerPhaseCue(phase: TimerPhase) {
+  return playCues(phase === 'WORK'
+    ? [{ frequency: 880, start: 0, duration: 0.14 }, { frequency: 1040, start: 0.18, duration: 0.14 }]
+    : [{ frequency: 520, start: 0, duration: 0.24 }], 0.16);
+}
+
+export function playSetResultCue(status: 'COMPLETED' | 'FAILED') {
+  const frequencies = status === 'COMPLETED' ? [660, 990] : [520, 340];
+  return playCues(frequencies.map((frequency, index) => ({ frequency, start: index * 0.16, duration: 0.14 })), 0.28);
+}
+
+function playCues(cues: { frequency: number; start: number; duration: number }[], volume: number) {
   const context = getAudioContext();
 
   if (!context || context.state !== 'running') {
@@ -59,14 +70,6 @@ export function playTimerPhaseCue(phase: TimerPhase) {
   }
 
   try {
-    const cues =
-      phase === 'WORK'
-        ? [
-            { frequency: 880, start: 0, duration: 0.14 },
-            { frequency: 1040, start: 0.18, duration: 0.14 },
-          ]
-        : [{ frequency: 520, start: 0, duration: 0.24 }];
-
     cues.forEach((cue) => {
       const oscillator = context.createOscillator();
       const gain = context.createGain();
@@ -76,7 +79,7 @@ export function playTimerPhaseCue(phase: TimerPhase) {
       oscillator.type = 'sine';
       oscillator.frequency.value = cue.frequency;
       gain.gain.setValueAtTime(0.0001, startAt);
-      gain.gain.exponentialRampToValueAtTime(0.16, startAt + 0.015);
+      gain.gain.exponentialRampToValueAtTime(volume, startAt + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, stopAt);
 
       oscillator.connect(gain);

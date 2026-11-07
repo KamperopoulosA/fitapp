@@ -24,9 +24,12 @@ public record TemplateDto(
     SessionIntent sessionIntent,
     TemplateTimingDto timing,
     List<TemplateBlockDto> blocks,
-    List<TemplateExerciseDto> exercises
+    List<TemplateExerciseDto> exercises,
+    com.densitycoach.training.WorkoutMode workoutMode,
+    String routineRevisionId,
+    long version
 ) {
-  static TemplateDto from(WorkoutTemplate template) {
+  public static TemplateDto from(WorkoutTemplate template) {
     var exercises = template.getExercises();
 
     return new TemplateDto(
@@ -51,7 +54,8 @@ public record TemplateDto(
         template.getSessionIntent(),
         new TemplateTimingDto(template.getWorkSeconds(), template.getRestSeconds()),
         exercises.stream().map(TemplateBlockDto::from).toList(),
-        exercises.stream().map(TemplateExerciseDto::from).toList()
+        exercises.stream().map(TemplateExerciseDto::from).toList(),
+        template.getWorkoutMode(), template.getRoutineRevisionId(), template.getVersion()
     );
   }
 

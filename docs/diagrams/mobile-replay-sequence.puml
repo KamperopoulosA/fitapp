@@ -1,0 +1,32 @@
+@startuml
+title Atomic Offline Workout And Official Reconciliation
+actor Athlete
+participant "Focus Logger" as UI
+database IndexedDB as DB
+participant SyncManager as Sync
+participant "Spring API" as API
+database PostgreSQL as PG
+participant "Bounded AI" as AI
+Athlete -> UI : complete / finish
+UI -> DB : transaction(snapshot + outbox + pending summary)
+DB --> UI : committed
+UI --> Athlete : Saved on device
+... network returns ...
+Sync -> API : /me
+API --> Sync : validated queue owner
+Sync -> DB : causal mutation order
+Sync -> API : /sync/mutations
+API -> PG : lock account, check dependency/receipt
+alt receipt already applied
+  PG --> API : original response + mappings
+else new completion
+  API -> AI : validated candidate IDs (<=2500ms)
+  AI --> API : selection or deterministic fallback
+  API -> PG : commit business state + receipt
+end
+API --> Sync : results / mappings / conflicts
+Sync -> DB : official summary and completed snapshot
+Sync -> DB : remove successful mutations only
+Sync -> API : drain writes committed during replay
+Sync --> UI : official target / history refresh
+@enduml

@@ -1,0 +1,41 @@
+@startuml
+title Offline Login Sequence
+
+actor User
+participant "Density Coach APK" as App
+participant "AuthProvider" as Auth
+database "Local Storage\nAuth + PIN Hash" as LocalAuth
+database "IndexedDB\nOffline Queue" as OfflineDb
+participant "Backend /me" as Me
+participant "Sync API" as Sync
+
+User -> App: Online login/register
+App -> Me: Validate credentials through auth API
+Me --> App: Token + user
+App -> Auth: Store online session
+Auth -> User: Prompt for offline PIN
+User -> Auth: Enter PIN
+Auth -> LocalAuth: Store salted PIN hash
+
+== Later: backend unavailable ==
+
+User -> App: Open APK
+Auth -> Me: GET /api/v1/auth/me
+Me -x Auth: Network error
+Auth -> LocalAuth: Check local unlock exists
+Auth -> User: Show offline PIN unlock
+User -> Auth: Correct PIN
+Auth -> App: offlineAuthenticated
+User -> App: Complete workout
+App -> OfflineDb: Save local session + mutations
+
+== Reconnect ==
+
+App -> Auth: Online event / manual sync
+Auth -> Me: GET /api/v1/auth/me
+Me --> Auth: 200 valid user
+App -> Sync: POST /api/v1/sync/mutations
+Sync --> App: Applied mappings + cursor
+App -> OfflineDb: Remove applied mutations
+
+@enduml

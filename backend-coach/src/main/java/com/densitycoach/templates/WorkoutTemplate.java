@@ -10,11 +10,26 @@ import jakarta.persistence.OneToMany;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import com.densitycoach.progression.ProgressionMode;
 import com.densitycoach.progression.SessionIntent;
 
 @Entity
 public class WorkoutTemplate {
+  private String routineRevisionId;
+  @jakarta.persistence.Version private Long version;
+  public String getRoutineRevisionId() { return routineRevisionId; }
+  public void setRoutineRevisionId(String id) { routineRevisionId = id; }
+  public long getVersion() { return version == null ? 0 : version; }
+  @Enumerated(EnumType.STRING)
+  private com.densitycoach.training.WorkoutMode workoutMode = com.densitycoach.training.WorkoutMode.TIMED;
+  @jakarta.persistence.Column(name = "owner_user_id")
+  private UUID ownerId;
+
+  public com.densitycoach.training.WorkoutMode getWorkoutMode() { return workoutMode; }
+  public void setWorkoutMode(com.densitycoach.training.WorkoutMode mode) { this.workoutMode = mode; }
+  public UUID getOwnerId() { return ownerId; }
+  public void setOwnerId(UUID ownerId) { this.ownerId = ownerId; }
   @Id
   private String id;
   private String name;

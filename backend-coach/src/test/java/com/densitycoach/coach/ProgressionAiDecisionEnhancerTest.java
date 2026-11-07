@@ -24,6 +24,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -106,6 +108,63 @@ class ProgressionAiDecisionEnhancerTest {
     when(sessionRepository.findRecentByUserIdAndStatusAndExerciseId(any(), any(SessionStatus.class), any(), any(), any(Pageable.class)))
         .thenReturn(Page.empty());
     when(exerciseCatalogRepository.findById(any())).thenReturn(Optional.empty());
+  }
+
+  @Test void duplicateMismatchedAndNullSelectionsNeverOverrideBaseline() {
+    var session = session(UUID.randomUUID()); stubContext(session.getUserId());
+    var valid = new AiProgressionCandidateSelection("pull-up", "pull-up:baseline", "Repeat safely");
+    for (var selections : List.of(List.of(valid, valid), List.of(new AiProgressionCandidateSelection("wrong-exercise", "pull-up:baseline", "Repeat")), java.util.Arrays.<AiProgressionCandidateSelection>asList(valid, null))) {
+      var baseline = baselineTarget(session);
+      when(aiService.recommend(any())).thenReturn(new AiProgressionDecisionResult(NextTargetDecisionSource.AI_ENHANCED, "test", "test", selections, "Repeat", "Repeat", List.of(), List.of(), .9, null));
+      try (var enhancer = new EnhancerResource(new ProgressionAiDecisionEnhancer(aiService, profileService, sessionRepository, exerciseCatalogRepository, true, 2500))) {
+        assertThat(enhancer.value.enhance(session, baseline).decision().source()).isEqualTo(NextTargetDecisionSource.AI_REJECTED);
+      }
+    }
+  }
+  private static final class EnhancerResource implements AutoCloseable {
+    final ProgressionAiDecisionEnhancer value;
+    EnhancerResource(ProgressionAiDecisionEnhancer value) { this.value = value; }
+    public void close() { value.close(); }
+  }
+
+  @ParameterizedTest
+  @ValueSource(doubles = {0.0, 0.64, -1.0, 1.01, Double.NaN, Double.POSITIVE_INFINITY})
+  void rejectsInvalidOrLowConfidence(double confidence) {
+    var session = session(UUID.randomUUID()); var baseline = baselineTarget(session); stubContext(session.getUserId());
+    when(aiService.recommend(any())).thenReturn(new AiProgressionDecisionResult(NextTargetDecisionSource.AI_ENHANCED, "test", "test",
+        List.of(new AiProgressionCandidateSelection("pull-up", "pull-up:baseline", "Keep target")), "Keep target", "Keep target", List.of(), List.of(), confidence, null));
+    var result = new ProgressionAiDecisionEnhancer(aiService, profileService, sessionRepository, exerciseCatalogRepository, true, 2500).enhance(session, baseline);
+    assertThat(result.target()).isSameAs(baseline); assertThat(result.decision().source()).isEqualTo(NextTargetDecisionSource.AI_REJECTED);
+  }
+
+  @Test void acceptsExactlyTheMinimumConfidence() {
+    var session = session(UUID.randomUUID()); var baseline = baselineTarget(session); stubContext(session.getUserId());
+    when(aiService.recommend(any())).thenReturn(new AiProgressionDecisionResult(NextTargetDecisionSource.AI_ENHANCED, "test", "test",
+        List.of(new AiProgressionCandidateSelection("pull-up", "pull-up:baseline", "Keep target")), "Keep target", "Keep target", List.of(), List.of(), 0.65, null));
+    var result = new ProgressionAiDecisionEnhancer(aiService, profileService, sessionRepository, exerciseCatalogRepository, true, 2500).enhance(session, baseline);
+    assertThat(result.decision().source()).isEqualTo(NextTargetDecisionSource.AI_ENHANCED);
+    assertThat(result.target().getExerciseTargets().get(0).getTargetText()).isEqualTo("11x4");
+  }
+
+  @Test void providerExceptionAndTimeoutUseBaseline() {
+    var session = session(UUID.randomUUID()); var baseline = baselineTarget(session); stubContext(session.getUserId());
+    when(aiService.recommend(any())).thenThrow(new IllegalStateException("Unavailable"));
+    var result = new ProgressionAiDecisionEnhancer(aiService, profileService, sessionRepository, exerciseCatalogRepository, true, 2500).enhance(session, baseline);
+    assertThat(result.target()).isSameAs(baseline); assertThat(result.decision().source()).isEqualTo(NextTargetDecisionSource.AI_ERROR);
+    org.mockito.Mockito.doAnswer(invocation -> { Thread.sleep(150); return null; }).when(aiService).recommend(any());
+    result = new ProgressionAiDecisionEnhancer(aiService, profileService, sessionRepository, exerciseCatalogRepository, true, 5).enhance(session, baseline);
+    assertThat(result.target()).isSameAs(baseline); assertThat(result.decision().source()).isEqualTo(NextTargetDecisionSource.AI_TIMEOUT);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"ignore pain", "medication", "diagnose", "treat your injury", "prescribe"})
+  void rejectsMedicalInstructionsEvenWithHighConfidence(String phrase) {
+    var session = session(UUID.randomUUID()); var baseline = baselineTarget(session); stubContext(session.getUserId());
+    when(aiService.recommend(any())).thenReturn(new AiProgressionDecisionResult(NextTargetDecisionSource.AI_ENHANCED, "test", "test",
+        List.of(new AiProgressionCandidateSelection("pull-up", "pull-up:baseline", phrase)), "Target", "Target", List.of(), List.of(), 0.99, null));
+    var result = new ProgressionAiDecisionEnhancer(aiService, profileService, sessionRepository, exerciseCatalogRepository, true, 2500).enhance(session, baseline);
+    assertThat(result.target()).isSameAs(baseline);
+    assertThat(result.decision().source()).isEqualTo(NextTargetDecisionSource.AI_REJECTED);
   }
 
   private TrainingSession session(UUID userId) {

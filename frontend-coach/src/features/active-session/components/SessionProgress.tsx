@@ -19,25 +19,25 @@ export function SessionProgress({
 
   return (
     <Card title="Session progress">
-      <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+      <div className="h-3 overflow-hidden rounded-full bg-[var(--subtle)]">
         <div className="h-full bg-teal-700 transition-all" style={{ width: `${progressPercent}%` }} />
       </div>
       <div className="mt-4 grid grid-cols-4 gap-2 text-center text-sm">
-        <div className="rounded-md bg-slate-50 p-2">
-          <p className="font-bold text-slate-950">{loggedCount}</p>
-          <p className="text-slate-500">Logged</p>
+        <div className="rounded-md bg-[var(--subtle)] p-2">
+          <p className="font-bold text-[var(--text)]">{loggedCount}</p>
+          <p className="text-[var(--muted)]">Logged</p>
         </div>
-        <div className="rounded-md bg-teal-50 p-2">
-          <p className="font-bold text-slate-950">{completedCount}</p>
-          <p className="text-slate-500">Done</p>
+        <div className="rounded-md bg-[var(--positive-bg)] p-2">
+          <p className="font-bold text-[var(--text)]">{completedCount}</p>
+          <p className="text-[var(--muted)]">Done</p>
         </div>
         <div className="rounded-md bg-amber-50 p-2">
-          <p className="font-bold text-slate-950">{failedCount}</p>
-          <p className="text-slate-500">Failed</p>
+          <p className="font-bold text-[var(--text)]">{failedCount}</p>
+          <p className="text-[var(--muted)]">Failed</p>
         </div>
-        <div className="rounded-md bg-slate-100 p-2">
-          <p className="font-bold text-slate-950">{skippedCount}</p>
-          <p className="text-slate-500">Skipped</p>
+        <div className="rounded-md bg-[var(--subtle)] p-2">
+          <p className="font-bold text-[var(--text)]">{skippedCount}</p>
+          <p className="text-[var(--muted)]">Skipped</p>
         </div>
       </div>
     </Card>

@@ -1,3 +1,13 @@
+export type WorkoutMode = 'STRENGTH' | 'TIMED';
+export type SetPlan = { setKey: string; prescription: SetPrescription; targetRir?: number };
+export type SetPrescription = {
+  exerciseIdentity: string; equipment: string; grip: string;
+  loadType: 'EXTERNAL' | 'BODYWEIGHT' | 'ASSISTANCE';
+  setRole: 'WARMUP' | 'WORKING' | 'BACKOFF';
+  targetKind: 'FIXED_REPS' | 'REP_RANGE' | 'AMRAP' | 'DURATION';
+  repMin: number; repMax: number; loadKg: number; loadIncrementKg: number; restSeconds: number;
+  strategy: 'DOUBLE_PROGRESSION' | 'FIXED_REPS_LOAD' | 'REP_PROGRESSION' | 'HOLD_TIME' | 'MAINTENANCE';
+};
 export type TemplateCategoryDto = 'PUSH' | 'PULL' | 'LEGS';
 export type IntervalTypeDto = 'EMOM' | 'DENSITY';
 export type TargetUnitDto = 'REPS' | 'SECONDS';
@@ -16,6 +26,9 @@ export type ProgressionAggressivenessDto = 'CONSERVATIVE' | 'BALANCED' | 'AGGRES
 export type AiAdviceStatusDto = 'DISABLED' | 'PENDING' | 'GENERATED' | 'FALLBACK' | 'REJECTED' | 'ERROR';
 
 export type TemplateDto = {
+  routineRevisionId?: string;
+  version?: number;
+  workoutMode?: WorkoutMode;
   id: string;
   name: string;
   category: TemplateCategoryDto;
@@ -40,6 +53,11 @@ export type TemplateDto = {
 };
 
 export type TemplateBlockDto = {
+  setPlans?: SetPlan[];
+  groupId?: string;
+  groupRestSeconds?: number;
+  prescription?: SetPrescription;
+  warmupSets?: number;
   id: string;
   name: string;
   order: number;
@@ -57,6 +75,11 @@ export type TemplateBlockDto = {
 };
 
 export type TemplateExerciseDto = {
+  setPlans?: SetPlan[];
+  groupId?: string;
+  groupRestSeconds?: number;
+  prescription?: SetPrescription;
+  warmupSets?: number;
   id: string;
   name: string;
   order: number;
@@ -74,6 +97,11 @@ export type TemplateExerciseDto = {
 };
 
 export type PlannedSetDto = {
+  setKey?: string;
+  targetRir?: number;
+  groupId?: string;
+  groupRestSeconds?: number;
+  prescription?: SetPrescription;
   id: string;
   exerciseId: string;
   exerciseName: string;
@@ -88,6 +116,7 @@ export type PlannedSetDto = {
 };
 
 export type SetLogDto = {
+  rir?: number;
   id: string;
   plannedSetId: string;
   blockId: string;
@@ -104,6 +133,11 @@ export type SetLogDto = {
 };
 
 export type SessionDto = {
+  finishSignals?: { rpe?: number; jointStress?: JointStressDto; energy?: EnergyLevelDto };
+  deviceState?: { restUntil?: number; restSetKey?: string; focusSetKey?: string };
+  routineRevisionId?: string;
+  scheduleOccurrenceId?: string;
+  workoutMode?: WorkoutMode;
   id: string;
   templateId: string;
   templateName: string;
@@ -139,6 +173,10 @@ export type NextTargetDto = {
 };
 
 export type NextTargetItemDto = {
+  setPlans?: SetPlan[];
+  targetSets?: number;
+  prescription?: SetPrescription;
+  ruleVersion?: string;
   id: string;
   exerciseId: string;
   exerciseName: string;
@@ -221,6 +259,7 @@ export type BlockSummaryDto = {
 };
 
 export type HistorySessionDto = {
+  workoutMode?: WorkoutMode;
   sessionId: string;
   date: string;
   templateName: string;
@@ -290,6 +329,9 @@ export type SessionTimelineBlockDto = {
 };
 
 export type ExerciseDto = {
+  custom?: boolean;
+  archived?: boolean;
+  version?: number;
   id: string;
   name: string;
   movementFamily: string;
@@ -380,16 +422,27 @@ export type CoachInsightDto = {
 };
 
 export type SyncMutationOperationDto =
+  | 'CREATE_EXERCISE'
+  | 'UPDATE_EXERCISE'
   | 'START_SESSION'
   | 'LOG_SET'
+  | 'APPEND_SET'
+  | 'UNDO_SET'
+  | 'SUBSTITUTE_EXERCISE'
   | 'UPDATE_SET'
   | 'COMPLETE_SESSION'
+  | 'CANCEL_SESSION'
   | 'CREATE_TEMPLATE'
+  | 'UPDATE_TEMPLATE'
+  | 'UPDATE_SETTINGS'
   | 'UPDATE_TRAINING_PROFILE';
 
 export type SyncMutationStatusDto = 'APPLIED' | 'DUPLICATE' | 'CONFLICT' | 'FAILED';
 
 export type SyncMutationDto = {
+  dependsOn?: string[];
+  ownerUserId?: string;
+  schemaVersion?: number;
   clientMutationId: string;
   operation: SyncMutationOperationDto;
   localEntityId?: string;
@@ -432,6 +485,7 @@ export type SyncBatchResultDto = {
 };
 
 export type SyncBootstrapDto = {
+  supportedMutationVersions?: number[];
   syncCursor: string;
   templates: TemplateDto[];
   exerciseCatalog: ExerciseDto[];

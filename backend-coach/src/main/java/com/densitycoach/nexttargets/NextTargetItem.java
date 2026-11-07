@@ -12,6 +12,18 @@ import java.util.UUID;
 
 @Entity
 public class NextTargetItem {
+  @jakarta.persistence.Convert(converter = com.densitycoach.training.SetPlansConverter.class)
+  @Column(columnDefinition = "text") private java.util.List<com.densitycoach.training.SetPlan> setPlans = java.util.List.of();
+  public java.util.List<com.densitycoach.training.SetPlan> getSetPlans() { return setPlans == null ? java.util.List.of() : setPlans; }
+  public void setSetPlans(java.util.List<com.densitycoach.training.SetPlan> value) { setPlans = java.util.List.copyOf(value); }
+  @jakarta.persistence.Convert(converter = com.densitycoach.training.PrescriptionConverter.class)
+  @Column(columnDefinition = "text")
+  private com.densitycoach.training.SetPrescription prescription;
+  private Integer targetSets;
+  public Integer getTargetSets() { return targetSets; }
+  public void setTargetSets(Integer value) { targetSets = value; }
+  public com.densitycoach.training.SetPrescription getPrescription() { return prescription; }
+  public void setPrescription(com.densitycoach.training.SetPrescription value) { prescription = value; }
   @Id
   @GeneratedValue
   private UUID id;

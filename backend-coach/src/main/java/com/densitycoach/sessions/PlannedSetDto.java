@@ -14,7 +14,12 @@ public record PlannedSetDto(
     String variationName,
     int variationRank,
     Double defaultLoadKg,
-    boolean benchmarkEligible
+    boolean benchmarkEligible,
+    com.densitycoach.training.SetPrescription prescription,
+    String setKey,
+    Integer targetRir,
+    String groupId,
+    Integer groupRestSeconds
 ) {
   static PlannedSetDto from(PlannedSet set) {
     return new PlannedSetDto(
@@ -28,7 +33,7 @@ public record PlannedSetDto(
         set.getVariationName(),
         set.getVariationRank(),
         set.getDefaultLoadKg(),
-        set.isBenchmarkEligible()
+        set.isBenchmarkEligible(), set.getPrescription(), set.getSetKey(), set.getTargetRir(), set.getGroupId(), set.getGroupRestSeconds()
     );
   }
 }

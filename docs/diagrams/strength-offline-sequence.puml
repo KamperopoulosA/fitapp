@@ -1,0 +1,51 @@
+@startuml
+title Strength workout - offline to official target
+actor Athlete
+participant "React / Capacitor" as App
+database "Account-scoped local stores" as Local
+participant "Sync manager" as Sync
+participant "Auth /me" as Auth
+participant "Sync service" as Backend
+database "PostgreSQL + receipts" as DB
+participant "Deterministic strategies" as Rules
+participant "Bounded AI selection" as AI
+Athlete -> App : Unlock cached account with PIN
+App -> Local : Read that account's routines/history
+Athlete -> App : Start / log / edit / undo / finish
+App -> Local : Save snapshots + ordered mutations
+App --> Athlete : Local summary - pending official sync
+... Connection returns ...
+Sync -> Auth : Validate current token
+alt 401 or wrong account
+  Auth --> Sync : Needs login
+  Sync -> Local : Preserve all queued data
+else Valid owner
+  Sync -> Backend : Versioned ordered mutations + mappings
+  loop Each mutation in a transaction
+    Backend -> DB : Check owner + idempotency receipt
+    alt Existing successful receipt
+      DB --> Backend : Same response and mappings
+    else New mutation
+      Backend -> DB : Apply snapshots and original workout dates
+      opt Complete session
+        Backend -> Rules : Generate validated candidates
+        Rules --> Backend : Deterministic baseline
+        Backend -> AI : Select supplied candidate IDs
+        alt Valid response within deadline
+          AI --> Backend : Bounded personalized selection
+        else Timeout / unsafe / error / disabled
+          Backend -> Backend : Keep deterministic baseline
+        end
+      end
+      Backend -> DB : Commit effect + response receipt
+    end
+  end
+  Backend --> Sync : Results + ID mappings + conflicts
+  Sync -> Local : Remove acknowledged only; save official summary
+  App --> Athlete : Official target and updated history
+end
+note over Sync,Backend
+  Conflict stops dependent replay.
+  No silent deletion or cross-account upload.
+end note
+@enduml

@@ -3,6 +3,7 @@ import { CustomTemplateForm } from '../components/CustomTemplateForm';
 import { TemplateCard } from '../components/TemplateCard';
 import { useCreateTemplateMutation, useTemplatesQuery } from '../hooks';
 import { ApiErrorCard } from '../../../shared/components/ApiErrorCard';
+import { Sheet } from '../../../shared/components/Sheet';
 
 export function TemplatesPage() {
   const [showBuilder, setShowBuilder] = useState(false);
@@ -34,7 +35,7 @@ export function TemplatesPage() {
       <div className="toolbar-band">
         <div>
           <p className="section-kicker">Routines</p>
-          <h2 className="page-title">Plans, skills, density blocks</h2>
+          <h1 className="page-title">Timed routines</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           <FilterSelect label="Folder" value={activeFolder} values={folders} onChange={setActiveFolder} />
@@ -46,20 +47,10 @@ export function TemplatesPage() {
         type="button"
         onClick={() => setShowBuilder(true)}
       >
-        + Create Custom Template
+        + New timed routine
       </button>
       {showBuilder && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/40 px-4 py-6">
-          <div className="mx-auto max-w-3xl">
-            <div className="mb-3 flex justify-end">
-              <button
-                className="secondary-button bg-white"
-                type="button"
-                onClick={() => setShowBuilder(false)}
-              >
-                Close
-              </button>
-            </div>
+        <Sheet title="Timed routine editor" full onClose={() => setShowBuilder(false)}>
             <CustomTemplateForm
               error={createTemplate.error}
               isPending={createTemplate.isPending}
@@ -68,12 +59,11 @@ export function TemplatesPage() {
                 setShowBuilder(false);
               }}
             />
-          </div>
-        </div>
+        </Sheet>
       )}
       {templatesQuery.isLoading ? (
         <section className="app-card">
-          <p className="text-sm font-semibold text-slate-600">Loading templates...</p>
+          <p className="text-sm font-semibold text-[var(--muted)]">Loading templates...</p>
         </section>
       ) : templatesQuery.isError ? (
         <ApiErrorCard title="Templates unavailable" message={templatesQuery.error.message} actionHref="/today" />
@@ -92,9 +82,6 @@ export function TemplatesPage() {
           <section>
             <div className="flex items-center justify-between gap-3">
               <h3 className="section-kicker">All Templates</h3>
-              <button className="text-xs font-black uppercase tracking-[0.14em] text-[#00796d]" type="button" onClick={() => setShowBuilder(true)}>
-                + Create New
-              </button>
             </div>
             <div className="mt-3 grid gap-4 lg:grid-cols-3">
               {(allTemplates.length > 0 ? allTemplates : filteredTemplates).map((template) => (
@@ -105,8 +92,8 @@ export function TemplatesPage() {
         </div>
       ) : (
         <section className="app-card">
-          <h3 className="text-lg font-bold text-slate-950">No templates available</h3>
-          <p className="mt-2 text-sm text-slate-600">
+          <h3 className="text-lg font-bold text-[var(--text)]">No templates available</h3>
+          <p className="mt-2 text-sm text-[var(--muted)]">
             Density Coach needs at least one starter template before a session can begin.
           </p>
         </section>
@@ -127,10 +114,10 @@ function FilterSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="min-w-36 text-xs font-black uppercase tracking-[0.12em] text-[#58716c]">
+    <label className="min-w-36 text-xs font-black uppercase text-[var(--muted)]">
       {label}
       <select
-        className="mt-2 w-full rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-sm font-bold normal-case tracking-normal text-[#30323b]"
+        className="mt-2 w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-bold normal-case tracking-normal text-[var(--text)]"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >

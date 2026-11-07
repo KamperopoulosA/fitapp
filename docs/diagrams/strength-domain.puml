@@ -1,0 +1,72 @@
+@startuml
+title Density Coach - Strength and timed domain
+hide empty members
+enum WorkoutMode {
+  STRENGTH
+  TIMED
+}
+class WorkoutTemplate {
+  id
+  ownerUserId
+  mode
+}
+class TemplateExercise {
+  blockId
+  order
+  workingSets
+  warmupSets
+}
+class SetPrescription <<immutable snapshot>> {
+  exerciseIdentity
+  equipment / grip
+  loadType
+  setRole
+  targetKind / bounds
+  canonicalLoadKg
+  incrementKg / restSeconds
+  strategy
+  comparisonKey()
+}
+class TrainingSession {
+  userId / mode
+  startedAt / completedAt
+  appliedTargetId
+}
+class PlannedSet {
+  blockId / setNumber
+  snapshot
+}
+class SetLog {
+  actualValue / loadKg
+  status / optional RIR
+}
+class NextTarget {
+  userId / source / sourceSessionId
+}
+class NextTargetItem {
+  targetSets / ruleVersion
+  targetText / rationale
+}
+class TrainingWorkspace {
+  userId / version
+  timezone / units / schedule
+  optionalChallenge
+}
+WorkoutTemplate --> WorkoutMode
+WorkoutTemplate "1" *-- "1..*" TemplateExercise
+TemplateExercise --> SetPrescription
+TrainingSession "1" *-- "1..*" PlannedSet
+PlannedSet --> SetPrescription : copied at start
+TrainingSession "1" *-- "0..*" SetLog
+SetLog --> PlannedSet : performed snapshot
+NextTarget "1" *-- "1..*" NextTargetItem
+NextTargetItem --> SetPrescription : structured target
+NextTarget --> TrainingSession : generated from
+TrainingSession ..> NextTarget : optionally applies editable draft
+TrainingWorkspace ..> WorkoutTemplate : dated schedule
+note right of SetPrescription
+  WARMUP / WORKING / BACKOFF are roles.
+  Completion and effort are independent.
+  Names never merge exercise identities.
+end note
+@enduml

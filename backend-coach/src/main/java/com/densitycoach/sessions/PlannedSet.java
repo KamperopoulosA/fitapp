@@ -13,6 +13,25 @@ import java.util.UUID;
 
 @Entity
 public class PlannedSet {
+  private String setKey;
+  private Integer targetRir;
+  private String groupId;
+  private Integer groupRestSeconds;
+  public String getSetKey() { return setKey; }
+  public Integer getTargetRir() { return targetRir; }
+  public String getGroupId() { return groupId; }
+  public Integer getGroupRestSeconds() { return groupRestSeconds; }
+  public void setPlanMetadata(String key, Integer rir, String group, Integer rest) { setKey = key; targetRir = rir; groupId = group; groupRestSeconds = rest; }
+  @jakarta.persistence.Convert(converter = com.densitycoach.training.PrescriptionConverter.class)
+  @jakarta.persistence.Column(columnDefinition = "text")
+  private com.densitycoach.training.SetPrescription prescription;
+  public com.densitycoach.training.SetPrescription getPrescription() { return prescription; }
+  public void setPrescription(com.densitycoach.training.SetPrescription value) { prescription = value; }
+  public void substitute(String blockId, String name, int number, com.densitycoach.training.SetPrescription value) {
+    exerciseId = blockId; exerciseName = name; setNumber = number; prescription = value;
+    targetValue = value.repMin(); targetUnit = value.targetKind() == com.densitycoach.training.SetPrescription.TargetKind.DURATION ? TargetUnit.SECONDS : TargetUnit.REPS;
+    defaultLoadKg = value.loadKg(); variationName = name; exerciseFamily = name;
+  }
   @Id
   @GeneratedValue
   private UUID id;
@@ -126,6 +145,7 @@ public class PlannedSet {
   public ProgressionProfile getProgressionProfile() {
     return progressionProfile;
   }
+  public void setProgressionProfile(ProgressionProfile value) { progressionProfile = value; }
 
   public String getExerciseFamily() {
     return exerciseFamily == null ? exerciseName : exerciseFamily;

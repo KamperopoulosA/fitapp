@@ -41,6 +41,7 @@ public class ProgressService {
     var totalCompletedReps = sessions.stream()
         .flatMap(session -> session.getSetLogs().stream())
         .filter(log -> log.getStatus() != SetLogStatus.SKIPPED)
+        .filter(log -> log.getPlannedSet().getTargetUnit() == com.densitycoach.templates.TargetUnit.REPS)
         .mapToInt(log -> log.getCompletedValue())
         .sum();
     var adherence = totalPlannedSets == 0 ? 0.0 : Math.round((loggedSets * 10000.0) / totalPlannedSets) / 100.0;
@@ -60,7 +61,7 @@ public class ProgressService {
         recoveryFlag,
         List.of(
             new ProgressMetricDto("Volume", String.valueOf(totalCompletedReps), "completed reps logged"),
-            new ProgressMetricDto("Adherence", adherence + "%", "logged sets vs planned sets"),
+            new ProgressMetricDto("Logging completeness", adherence + "%", "logged sets vs planned sets"),
             new ProgressMetricDto("Streak", streakDays(sessions) + "d", "consecutive training days"),
             new ProgressMetricDto("Recovery", recoveryFlag, "based on recent hard signals")
         )

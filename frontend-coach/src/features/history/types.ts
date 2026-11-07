@@ -1,4 +1,5 @@
 export type HistorySession = {
+  workoutMode?: 'STRENGTH' | 'TIMED';
   id: string;
   date: string;
   templateName: string;

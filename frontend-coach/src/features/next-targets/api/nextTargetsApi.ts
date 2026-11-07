@@ -24,6 +24,7 @@ export function getLatestNextTarget() {
 
 export function toNextTarget(target: NextTargetDto): NextTarget {
   return {
+    generatedFromSessionId: target.generatedFromSessionId,
     templateName: target.templateName,
     exercise: target.exerciseName,
     classification: target.classification,

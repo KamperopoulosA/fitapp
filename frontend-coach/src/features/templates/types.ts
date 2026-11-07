@@ -1,6 +1,11 @@
 export type TemplateCategory = 'Push' | 'Pull' | 'Legs';
 
 export type TemplateExercise = {
+  setPlans?: import('../../shared/api/dtos').SetPlan[];
+  groupId?: string;
+  groupRestSeconds?: number;
+  prescription?: import('../../shared/api/dtos').SetPrescription;
+  warmupSets?: number;
   id: string;
   name: string;
   target: {
@@ -17,6 +22,9 @@ export type TemplateExercise = {
 };
 
 export type WorkoutTemplate = {
+  routineRevisionId?: string;
+  version?: number;
+  workoutMode?: import('../../shared/api/dtos').WorkoutMode;
   id: string;
   name: string;
   category: TemplateCategory;

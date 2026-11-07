@@ -11,6 +11,17 @@ public record SyncMutationDto(
     String localEntityId,
     String entityId,
     Map<String, Object> body,
-    Instant createdAt
+    Instant createdAt,
+    java.util.UUID ownerUserId,
+    Integer schemaVersion,
+    java.util.List<String> dependsOn
 ) {
+  public SyncMutationDto(String clientMutationId, SyncMutationOperation operation, String localEntityId,
+      String entityId, Map<String, Object> body, Instant createdAt, java.util.UUID ownerUserId, Integer schemaVersion) {
+    this(clientMutationId, operation, localEntityId, entityId, body, createdAt, ownerUserId, schemaVersion, null);
+  }
+  public SyncMutationDto(String clientMutationId, SyncMutationOperation operation, String localEntityId,
+      String entityId, Map<String, Object> body, Instant createdAt) {
+    this(clientMutationId, operation, localEntityId, entityId, body, createdAt, null, null);
+  }
 }

@@ -20,7 +20,11 @@ jobs:
         working-directory: backend-coach
         run: |
           chmod +x ./mvnw
-          ./mvnw test
+          ./mvnw -Pcoverage test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage
+          path: backend-coach/target/site/jacoco
 
   frontend:
     name: Frontend build
@@ -40,7 +44,11 @@ jobs:
         run: npm run typecheck
       - name: Run frontend tests
         working-directory: frontend-coach
-        run: npm test
+        run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend-coach/coverage
       - name: Build
         working-directory: frontend-coach
         run: npm run build
@@ -73,3 +81,33 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug
+
+  offline-e2e:
+    name: Offline strength and timed workflows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend-coach/package-lock.json
+      - name: Install dependencies
+        working-directory: frontend-coach
+        run: npm.cmd ci
+      - name: Install Chromium
+        working-directory: frontend-coach
+        run: npx.cmd playwright install chromium
+      - name: Run offline workflows
+        working-directory: frontend-coach
+        run: npm.cmd run test:offline:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: offline-workflow-failures
+          path: frontend-coach/test-results

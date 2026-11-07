@@ -5,7 +5,7 @@ export function decisionSourceLabel(source: NextTargetDecisionSourceDto) {
     DETERMINISTIC: 'Rules engine',
     AI_ENHANCED: 'AI-enhanced',
     AI_TIMEOUT: 'AI timeout',
-    AI_REJECTED: 'AI rejected',
+    AI_REJECTED: 'Standard recommendation',
     AI_ERROR: 'AI unavailable',
   });
 }

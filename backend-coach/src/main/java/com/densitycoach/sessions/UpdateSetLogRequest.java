@@ -9,6 +9,11 @@ public record UpdateSetLogRequest(
     Double loadKg,
     String variationName,
     Boolean usedBodyweightFallback,
-    String clientRequestId
+    String clientRequestId,
+    @Min(0) @jakarta.validation.constraints.Max(10) Integer rir
 ) {
+  public UpdateSetLogRequest(int completedReps, SetLogStatus status, Double loadKg, String variationName,
+      Boolean usedBodyweightFallback, String clientRequestId) {
+    this(completedReps, status, loadKg, variationName, usedBodyweightFallback, clientRequestId, null);
+  }
 }

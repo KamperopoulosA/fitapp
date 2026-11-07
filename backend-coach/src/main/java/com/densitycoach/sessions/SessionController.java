@@ -59,6 +59,20 @@ public class SessionController {
     return service.logSet(sessionId, request);
   }
 
+  @PostMapping("/{sessionId}/planned-sets")
+  SessionDto appendSet(@PathVariable UUID sessionId, @Valid @RequestBody AppendSetRequest request) {
+    return service.appendSet(sessionId, request);
+  }
+
+  @PostMapping("/{sessionId}/undo-set")
+  SessionDto undoSet(@PathVariable UUID sessionId, @Valid @RequestBody UndoSetRequest request) {
+    return service.undoSet(sessionId, request);
+  }
+  @PostMapping("/{sessionId}/substitute")
+  SessionDto substitute(@PathVariable UUID sessionId, @Valid @RequestBody SubstituteExerciseRequest request) {
+    return service.substituteExercise(sessionId, request);
+  }
+
   @PatchMapping("/{sessionId}/sets/{setLogId}")
   SetLogDto updateSetLog(
       @PathVariable UUID sessionId,

@@ -1,0 +1,38 @@
+@startuml
+title Offline Auth And Sync Context
+
+package "Frontend APK" {
+  [AuthGate] as Gate
+  [AuthProvider] as Auth
+  [offlineUnlock] as Unlock
+  [useOfflineSync] as SyncHook
+  [syncOfflineQueue] as Queue
+  [Workout UI] as Workout
+}
+
+database "Local Storage" as LocalStorage
+database "IndexedDB Offline DB" as IndexedDb
+
+package "Backend" {
+  [GET /api/v1/auth/me] as Me
+  [GET /api/v1/sync/bootstrap] as Bootstrap
+  [POST /api/v1/sync/mutations] as Mutations
+}
+
+Gate --> Auth: login/register/unlock
+Auth --> Unlock: setup PIN / verify PIN
+Unlock --> LocalStorage: salted PIN hash
+Auth --> Me: validate cached token
+
+Workout --> IndexedDb: local session, set logs, summary
+Workout --> IndexedDb: queued sync mutations
+SyncHook --> Queue: syncNow / online event
+Queue --> Me: validate token before replay
+Queue --> Mutations: ordered mutation batch
+Queue --> Bootstrap: refresh cache after sync
+Queue --> IndexedDb: mappings, cursor, last error
+
+Me --> Auth: 401 auth rejected
+Queue --> SyncHook: Synced / Syncing / Conflict / Needs login
+
+@enduml

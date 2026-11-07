@@ -29,11 +29,11 @@ export function SessionTotalsCard({ result }: SessionTotalsCardProps) {
 
   return (
     <Card title="Today" action={<StatusPill label={`Difficulty ${result.difficulty}`} tone="work" />}>
-      <div className="rounded-md bg-[#fff8ec] p-3">
-        <p className="text-sm text-slate-500">Planned target</p>
-        <p className="mt-1 text-lg font-bold text-slate-950">{result.plannedTarget}</p>
+      <div className="rounded-md bg-[var(--work-bg)] p-3">
+        <p className="text-sm text-[var(--muted)]">Planned target</p>
+        <p className="mt-1 text-lg font-bold text-[var(--text)]">{result.plannedTarget}</p>
         {(result.rpe || result.jointStress || result.energy) && (
-          <p className="mt-2 text-sm font-semibold text-slate-600">
+          <p className="mt-2 text-sm font-semibold text-[var(--muted)]">
             {[
               result.rpe ? `RPE ${result.rpe}` : null,
               result.jointStress ? `Joint stress ${result.jointStress}` : null,
@@ -45,25 +45,25 @@ export function SessionTotalsCard({ result }: SessionTotalsCardProps) {
         )}
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-md bg-slate-50 p-3">
-          <p className="text-sm text-slate-500">{isRepsOnly ? 'Planned reps' : 'Planned work'}</p>
-          <p className="text-2xl font-bold text-slate-950">{formatTotals(result.plannedTotals)}</p>
+        <div className="rounded-md bg-[var(--subtle)] p-3">
+          <p className="text-sm text-[var(--muted)]">{isRepsOnly ? 'Planned reps' : 'Planned work'}</p>
+          <p className="text-2xl font-bold text-[var(--text)]">{formatTotals(result.plannedTotals)}</p>
         </div>
-        <div className="rounded-md bg-teal-50 p-3">
-          <p className="text-sm text-slate-500">{isRepsOnly ? 'Completed reps' : 'Completed work'}</p>
-          <p className="text-2xl font-bold text-slate-950">{formatTotals(completedTotals) || '0'}</p>
+        <div className="rounded-md bg-[var(--positive-bg)] p-3">
+          <p className="text-sm text-[var(--muted)]">{isRepsOnly ? 'Completed reps' : 'Completed work'}</p>
+          <p className="text-2xl font-bold text-[var(--text)]">{formatTotals(completedTotals) || '0'}</p>
         </div>
-        <div className="rounded-md bg-teal-50 p-3">
-          <p className="text-sm text-slate-500">Completed sets</p>
-          <p className="text-2xl font-bold text-slate-950">{completedSets}</p>
+        <div className="rounded-md bg-[var(--positive-bg)] p-3">
+          <p className="text-sm text-[var(--muted)]">Completed sets</p>
+          <p className="text-2xl font-bold text-[var(--text)]">{completedSets}</p>
         </div>
         <div className="rounded-md bg-amber-50 p-3">
-          <p className="text-sm text-slate-500">Failed sets</p>
-          <p className="text-2xl font-bold text-slate-950">{failedSets}</p>
+          <p className="text-sm text-[var(--muted)]">Failed sets</p>
+          <p className="text-2xl font-bold text-[var(--text)]">{failedSets}</p>
         </div>
-        <div className="rounded-md bg-slate-100 p-3">
-          <p className="text-sm text-slate-500">Skipped sets</p>
-          <p className="text-2xl font-bold text-slate-950">{skippedSets}</p>
+        <div className="rounded-md bg-[var(--subtle)] p-3">
+          <p className="text-sm text-[var(--muted)]">Skipped sets</p>
+          <p className="text-2xl font-bold text-[var(--text)]">{skippedSets}</p>
         </div>
       </div>
     </Card>

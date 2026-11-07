@@ -1,5 +1,7 @@
 import { apiRequest } from '../../../shared/api/client';
 import { isDevTrustedAuthSession } from '../../../shared/auth/authStorage';
+import { cacheHistory, getCachedHistory, getIdMapRecord } from '../../../shared/offline/offlineDb';
+import { NetworkError } from '../../../shared/offline/workoutQueue';
 import {
   buildOfflineTimeline,
   getOfflineSession,
@@ -16,13 +18,23 @@ import type { ExerciseTrend, HistorySession, SessionTimeline } from '../types';
 
 export function listHistorySessions() {
   return apiRequest<PageResponseDto<HistorySessionDto>>('/api/v1/sessions?page=0&size=20')
-    .then((page) => page.content.map(toHistorySession))
-    .catch((error) => {
-      if (isDevTrustedAuthSession()) {
-        return listOfflineHistorySessions().map(toHistorySession);
+    .then(async (page) => {
+      await cacheHistory(page.content);
+      return (await mergePendingHistory(page.content)).map(toHistorySession);
+    })
+    .catch(async (error) => {
+      if (error instanceof NetworkError || isDevTrustedAuthSession()) {
+        return (await mergePendingHistory(await getCachedHistory())).map(toHistorySession);
       }
       throw error;
     });
+}
+
+async function mergePendingHistory(cached: HistorySessionDto[]) {
+  const mappings = await getIdMapRecord();
+  const pending = listOfflineHistorySessions().filter((item) => !mappings[item.sessionId]);
+  const byId = new Map([...cached, ...pending].map((item) => [item.sessionId, item]));
+  return [...byId.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export function getExerciseHistory(exerciseId: string) {
@@ -46,11 +58,15 @@ export function getExerciseTrend(exerciseId: string): Promise<ExerciseTrend> {
   return apiRequest<ExerciseTrendDto>(`/api/v1/exercises/${exerciseId}/trend`);
 }
 
-export function getSessionTimeline(sessionId: string): Promise<SessionTimeline> {
+export async function getSessionTimeline(sessionId: string): Promise<SessionTimeline> {
   const offlineSession = getOfflineSession(sessionId);
-  const timelinePromise = isDevTrustedAuthSession() && offlineSession
+  const mappings = await getIdMapRecord();
+  const timelinePromise = (isDevTrustedAuthSession() || (sessionId.startsWith('local-') && !mappings[sessionId])) && offlineSession
     ? Promise.resolve(buildOfflineTimeline(offlineSession))
-    : apiRequest<SessionTimelineDto>(`/api/v1/sessions/${sessionId}/timeline`);
+    : apiRequest<SessionTimelineDto>(`/api/v1/sessions/${mappings[sessionId] ?? sessionId}/timeline`).catch((error) => {
+      if (error instanceof NetworkError && offlineSession) return buildOfflineTimeline(offlineSession);
+      throw error;
+    });
 
   return timelinePromise.then((timeline) => ({
     sessionId: timeline.sessionId,
@@ -72,6 +88,7 @@ export function getSessionTimeline(sessionId: string): Promise<SessionTimeline> 
 
 function toHistorySession(session: HistorySessionDto): HistorySession {
   return {
+    workoutMode: session.workoutMode,
     id: session.sessionId,
     date: formatDate(session.date),
     templateName: session.templateName,

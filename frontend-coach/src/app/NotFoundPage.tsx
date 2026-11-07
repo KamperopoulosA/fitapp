@@ -5,7 +5,7 @@ import { StatusPill } from '../shared/components/StatusPill';
 export function NotFoundPage() {
   return (
     <Card title="Page not found" action={<StatusPill label="404" tone="muted" />}>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-[var(--muted)]">
         This Density Coach route does not exist. Head back to the coach home to continue the session loop.
       </p>
       <Link

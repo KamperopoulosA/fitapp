@@ -12,6 +12,27 @@ import java.util.UUID;
 
 @Entity
 public class TemplateExercise {
+  private String entryId;
+  private String groupId;
+  private Integer groupRestSeconds;
+  @jakarta.persistence.Convert(converter = com.densitycoach.training.SetPlansConverter.class)
+  @jakarta.persistence.Column(columnDefinition = "text")
+  private java.util.List<com.densitycoach.training.SetPlan> setPlans = java.util.List.of();
+  public String getEntryId() { return entryId == null ? id.toString() : entryId; }
+  public void setEntryId(String value) { entryId = value; }
+  public String getGroupId() { return groupId; }
+  public Integer getGroupRestSeconds() { return groupRestSeconds; }
+  public void setGroup(String value, Integer rest) { groupId = value; groupRestSeconds = rest; }
+  public java.util.List<com.densitycoach.training.SetPlan> getSetPlans() { return setPlans == null ? java.util.List.of() : setPlans; }
+  public void setSetPlans(java.util.List<com.densitycoach.training.SetPlan> value) { setPlans = value == null ? java.util.List.of() : java.util.List.copyOf(value); }
+  @jakarta.persistence.Convert(converter = com.densitycoach.training.PrescriptionConverter.class)
+  @jakarta.persistence.Column(columnDefinition = "text")
+  private com.densitycoach.training.SetPrescription prescription;
+  private int warmupSets;
+  public com.densitycoach.training.SetPrescription getPrescription() { return prescription; }
+  public void setPrescription(com.densitycoach.training.SetPrescription value) { prescription = value; }
+  public int getWarmupSets() { return warmupSets; }
+  public void setWarmupSets(int value) { warmupSets = value; }
   @Id
   @GeneratedValue
   private UUID id;

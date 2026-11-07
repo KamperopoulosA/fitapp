@@ -1,122 +1,32 @@
-import { NavLink, Outlet } from 'react-router-dom';
-import { useAuth } from '../shared/auth/AuthProvider';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { CalendarDays, Dumbbell, TrendingUp, Sparkles, UserRound, CloudCheck, CloudOff, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useOfflineSync } from '../shared/offline/useOfflineSync';
 
 const navItems = [
-  { to: '/today', label: 'Today', icon: 'T' },
-  { to: '/log', label: 'Log', icon: 'L' },
-  { to: '/routines', label: 'Routines', icon: 'R' },
-  { to: '/exercises', label: 'Exercises', icon: 'E' },
-  { to: '/progress', label: 'Progress', icon: 'P' },
-  { to: '/coach', label: 'Coach', icon: 'C' },
-  { to: '/history', label: 'History', icon: 'H' },
+  { to: '/today', label: 'Today', Icon: CalendarDays }, { to: '/train', label: 'Train', Icon: Dumbbell },
+  { to: '/progress', label: 'Progress', Icon: TrendingUp }, { to: '/coach', label: 'Coach', Icon: Sparkles },
+  { to: '/profile', label: 'Profile', Icon: UserRound },
 ];
-
 export function AppLayout() {
-  const offlineSync = useOfflineSync();
-  const auth = useAuth();
-  const visibleNavItems = auth.user?.role === 'ADMIN' ? [...navItems, { to: '/admin', label: 'Admin', icon: 'A' }] : navItems;
-  const syncDetail = offlineSync.queuedCount > 0
-    ? `${offlineSync.queuedCount} queued`
-    : offlineSync.lastSyncAt
-      ? `Last ${new Date(offlineSync.lastSyncAt).toLocaleTimeString()}`
-      : 'Ready';
-
-  return (
-    <div className="app-shell">
-      <header className="sticky top-0 z-30 border-b border-[#d9dde2] bg-[#f8faf8]/95 backdrop-blur">
-        <div className="app-container py-4 sm:py-5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="brand-lockup">
-              <span className="brand-mark" aria-hidden="true" />
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#0f8b7e] md:hidden">
-                  Private Coach
-                </p>
-                <h1 className="text-2xl font-black uppercase leading-none tracking-tight text-[#111318] sm:text-4xl">
-                  Density Coach
-                </h1>
-              </div>
-            </div>
-            <p className="hidden max-w-xl text-sm font-bold text-[#4d5358] lg:block">
-              Log faster, track progression, and keep AI advice behind the rules engine.
-            </p>
-          </div>
-
-          <div className="mt-4 hidden items-center justify-between gap-3 md:flex">
-            <nav className="flex gap-2 overflow-x-auto pb-1">
-              {visibleNavItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    [
-                      'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-3 text-sm font-black transition',
-                      isActive
-                        ? 'bg-[#111318] text-white'
-                        : 'text-[#4d5358] hover:bg-white hover:text-[#111318]',
-                    ].join(' ')
-                  }
-                >
-                  <span aria-hidden="true" className="text-base leading-none">{item.icon}</span>
-                  {item.label}
-                </NavLink>
-              ))}
-            </nav>
-            <div className="flex flex-wrap justify-end gap-2">
-              {auth.devTrusted && (
-                <span className="min-h-10 w-fit rounded-lg border border-[#8ee9de] bg-[#e7fbf8] px-3 py-2 text-xs font-black text-[#006f64]">
-                  Local dev mode
-                </span>
-              )}
-              <button
-                className="min-h-10 w-fit rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-left text-xs font-black text-[#30323b]"
-                type="button"
-                onClick={() => void offlineSync.syncNow()}
-                title={offlineSync.lastError ? `Last sync error: ${offlineSync.lastError}` : offlineSync.lastSyncAt ? `Last sync: ${offlineSync.lastSyncAt}` : 'Sync Center'}
-              >
-                <span className="block max-w-44 truncate">Sync Center: {offlineSync.status}</span>
-                <span className="block max-w-44 truncate text-[10px] text-[#686a73]">{syncDetail}</span>
-              </button>
-              {auth.devTrusted && (
-                <button
-                  className="min-h-10 w-fit rounded-lg border border-[#8ee9de] bg-white px-3 py-2 text-xs font-black text-[#006f64]"
-                  type="button"
-                  onClick={auth.connectRealAccount}
-                >
-                  Connect real account
-                </button>
-              )}
-              <button
-                className="min-h-10 w-fit rounded-lg border border-[#d9dde2] bg-white px-3 py-2 text-xs font-black text-[#30323b]"
-                type="button"
-                onClick={auth.signOut}
-              >
-                Sign out
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="app-container overflow-x-hidden pb-28 pt-6 md:pb-10 md:pt-8">
-        <Outlet />
-      </main>
-
-      <nav className="bottom-tabbar">
-        <div className="mx-auto flex max-w-xl gap-1 overflow-x-auto">
-          {visibleNavItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) => `bottom-tab ${isActive ? 'bottom-tab-active' : ''}`}
-            >
-              <span className="text-lg leading-none" aria-hidden="true">{item.icon}</span>
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </div>
-      </nav>
-    </div>
-  );
+  const { pathname } = useLocation();
+  const workout = pathname === '/train/session' || pathname === '/sessions/new';
+  const sync = useOfflineSync();
+  const issue = sync.status === 'Conflict' || sync.status === 'Sync failed' || sync.status === 'Needs login';
+  const SyncIcon = issue ? TriangleAlert : sync.status === 'Syncing' ? RefreshCw : sync.status === 'Synced' ? CloudCheck : CloudOff;
+  return <div className={`app-shell ${workout ? 'workout-mode' : ''}`}>
+    <a className="skip-link" href="#main-content">Skip to content</a>
+    <header className="app-header">
+      <div className="app-container header-row">
+        <NavLink to="/today" className="brand-lockup"><Dumbbell size={22} aria-hidden="true" />Density Coach</NavLink>
+        {!workout && <nav className="desktop-nav" aria-label="Primary navigation">{navItems.map(({ to, label, Icon }) => <NavLink key={to} to={to}
+          end={to === '/today'} className={({ isActive }) => `nav-item ${isActive ? 'nav-item-active' : ''}`}><Icon size={18} aria-hidden="true" />{label}</NavLink>)}</nav>}
+        <NavLink to="/profile?tab=sync" className={`sync-link ${issue ? 'sync-link-warning' : ''}`} aria-label={`Sync Center: ${sync.status} (${sync.queuedCount} queued)`} title={sync.lastError ?? sync.status}>
+          <SyncIcon size={18} aria-hidden="true" /><span>{issue || !sync.queuedCount || sync.status === 'Syncing' ? sync.status : `${sync.queuedCount} saved on device`}</span></NavLink>
+      </div>
+    </header>
+    <main id="main-content" tabIndex={-1} className="app-container app-main"><Outlet /></main>
+    {!workout && <nav className="bottom-tabbar" aria-label="Primary navigation"><div className="mx-auto grid max-w-xl grid-cols-5 gap-1">
+      {navItems.map(({ to, label, Icon }) => <NavLink key={to} to={to} className={({ isActive }) => `bottom-tab min-w-0 ${isActive ? 'bottom-tab-active' : ''}`}>
+        <Icon size={21} aria-hidden="true" /><span>{label}</span></NavLink>)}</div></nav>}
+  </div>;
 }

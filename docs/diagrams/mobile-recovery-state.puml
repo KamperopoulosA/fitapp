@@ -1,0 +1,15 @@
+@startuml
+[*] --> SavedOnDevice
+SavedOnDevice --> Syncing : owner validated / online
+Syncing --> Synced : all successful receipts cached
+Syncing --> SavedOnDevice : newer writes / immediate drain
+Syncing --> NeedsLogin : 401 (queue retained)
+Syncing --> Conflict : domain/version mismatch
+Syncing --> RetryableFailure : network/provider/storage failure
+NeedsLogin --> SavedOnDevice : same owner logs in
+Conflict --> RecoveryCopy : explicit routine recovery
+RecoveryCopy --> SavedOnDevice : revisions/dependencies atomically rewired
+Conflict --> SavedOnDevice : explicit server-active/settings resolution
+RetryableFailure --> SavedOnDevice : retry
+Synced --> SavedOnDevice : new workout change
+@enduml

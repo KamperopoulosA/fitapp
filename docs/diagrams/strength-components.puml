@@ -1,0 +1,42 @@
+@startuml
+title Density Coach - private-beta components
+package "React / Capacitor" {
+  [Auth + local PIN] as Auth
+  [Today / Train / Progress / Coach / Profile] as UI
+  [Strength table / timed logger] as Logger
+  [Account-scoped local persistence] as Local
+  [Ordered outbox / sync manager] as Sync
+  [Native opt-in notifications] as Reminders
+}
+package "Spring Boot" {
+  [JWT / current user] as JWT
+  [Templates / Sessions] as Sessions
+  [Sync transactions / receipts] as Replay
+  [Progression strategy] as Strategies
+  [Validated candidate resolver] as Resolver
+  [Spring AI adapter] as SpringAI
+  [Training settings / metrics] as Workspace
+}
+database PostgreSQL
+cloud "Ollama or configured provider" as Provider
+Auth --> UI
+UI --> Logger
+Logger --> Local
+Local --> Sync
+UI --> Reminders
+Sync --> JWT : validate owner
+Sync --> Replay : ordered replay
+Replay --> Sessions
+Replay --> Workspace
+Sessions --> Strategies
+Strategies --> Resolver
+Resolver --> SpringAI : bounded optional call
+SpringAI --> Provider
+Sessions --> PostgreSQL
+Workspace --> PostgreSQL
+Replay --> PostgreSQL : receipts in effect transaction
+note right of Resolver
+  LLM cannot invent numeric targets.
+  Deterministic fallback is always available.
+end note
+@enduml

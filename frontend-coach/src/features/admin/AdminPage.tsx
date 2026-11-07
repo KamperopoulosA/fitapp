@@ -110,7 +110,7 @@ export function AdminPage() {
     <div className="space-y-6">
       <div>
         <p className="section-kicker">Admin</p>
-        <h2 className="mt-3 text-3xl font-black tracking-tight text-[#141722] sm:text-5xl">Density Coach monitoring</h2>
+        <h2 className="mt-3 text-3xl font-black text-[var(--text)] sm:text-5xl">Density Coach monitoring</h2>
       </div>
 
       <Card title="Overview" action={<StatusPill label={overviewQuery.isLoading ? 'Loading' : 'Live'} tone="ready" />}>
@@ -163,19 +163,19 @@ export function AdminPage() {
             );
           }}
         >
-          <label className="text-sm font-semibold text-slate-700">
+          <label className="text-sm font-semibold text-[var(--muted)]">
             Current password
             <input
-              className="mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+              className="mt-1 min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
               name="currentPassword"
               required
               type="password"
             />
           </label>
-          <label className="text-sm font-semibold text-slate-700">
+          <label className="text-sm font-semibold text-[var(--muted)]">
             New password
             <input
-              className="mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+              className="mt-1 min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
               minLength={8}
               name="newPassword"
               required
@@ -197,26 +197,26 @@ export function AdminPage() {
       <Card title="Recent sessions">
         <div className="space-y-2">
           {(sessionsQuery.data ?? []).map((session) => (
-            <div key={session.id} className="rounded-md border border-slate-200 p-3">
-              <p className="font-bold text-slate-950">{session.templateName}</p>
-              <p className="text-sm text-slate-600">{session.status}</p>
+            <div key={session.id} className="rounded-md border border-[var(--border)] p-3">
+              <p className="font-bold text-[var(--text)]">{session.templateName}</p>
+              <p className="text-sm text-[var(--muted)]">{session.status}</p>
             </div>
           ))}
-          {sessionsQuery.data?.length === 0 && <p className="text-sm text-slate-600">No completed sessions yet.</p>}
+          {sessionsQuery.data?.length === 0 && <p className="text-sm text-[var(--muted)]">No completed sessions yet.</p>}
         </div>
       </Card>
 
       <Card title="Audit log" action={<StatusPill label={`${auditQuery.data?.length ?? 0} events`} tone="muted" />}>
         <div className="space-y-2">
           {(auditQuery.data ?? []).map((entry) => (
-            <div key={entry.id} className="rounded-md border border-slate-200 p-3">
-              <p className="font-bold text-slate-950">{entry.action.replaceAll('_', ' ')}</p>
-              <p className="break-words text-sm text-slate-600">
+            <div key={entry.id} className="rounded-md border border-[var(--border)] p-3">
+              <p className="font-bold text-[var(--text)]">{entry.action.replaceAll('_', ' ')}</p>
+              <p className="break-words text-sm text-[var(--muted)]">
                 {entry.beforeValue ?? 'empty'} {'->'} {entry.afterValue ?? 'empty'}
               </p>
             </div>
           ))}
-          {auditQuery.data?.length === 0 && <p className="text-sm text-slate-600">No admin changes recorded yet.</p>}
+          {auditQuery.data?.length === 0 && <p className="text-sm text-[var(--muted)]">No admin changes recorded yet.</p>}
         </div>
       </Card>
     </div>
@@ -225,9 +225,9 @@ export function AdminPage() {
 
 function Metric({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-md bg-slate-50 p-3">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="text-2xl font-black text-slate-950">{value}</p>
+    <div className="rounded-md bg-[var(--subtle)] p-3">
+      <p className="text-sm text-[var(--muted)]">{label}</p>
+      <p className="text-2xl font-black text-[var(--text)]">{value}</p>
     </div>
   );
 }
@@ -257,7 +257,7 @@ function AdminUserEditor({
 
   return (
     <form
-      className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+      className="rounded-lg border border-[var(--border)] bg-[var(--subtle)] p-3"
       onSubmit={(event) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -272,29 +272,29 @@ function AdminUserEditor({
       }}
     >
       <div className="grid gap-3 lg:grid-cols-[1fr_1fr_120px_120px]">
-        <label className="text-sm font-semibold text-slate-700">
+        <label className="text-sm font-semibold text-[var(--muted)]">
           Name
           <input
-            className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+            className="mt-1 min-h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
             defaultValue={user.displayName}
             name="displayName"
             required
           />
         </label>
-        <label className="text-sm font-semibold text-slate-700">
+        <label className="text-sm font-semibold text-[var(--muted)]">
           Email
           <input
-            className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+            className="mt-1 min-h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
             defaultValue={user.email}
             name="email"
             required
             type="email"
           />
         </label>
-        <label className="text-sm font-semibold text-slate-700">
+        <label className="text-sm font-semibold text-[var(--muted)]">
           Role
           <select
-            className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+            className="mt-1 min-h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
             defaultValue={user.role}
             disabled={isSelf}
             name="role"
@@ -303,10 +303,10 @@ function AdminUserEditor({
             <option value="ADMIN">ADMIN</option>
           </select>
         </label>
-        <label className="text-sm font-semibold text-slate-700">
+        <label className="text-sm font-semibold text-[var(--muted)]">
           Access
           <select
-            className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+            className="mt-1 min-h-10 w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
             defaultValue={String(user.enabled)}
             disabled={isSelf}
             name="enabled"
@@ -317,7 +317,7 @@ function AdminUserEditor({
         </label>
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-slate-500">
+        <p className="text-xs font-semibold text-[var(--muted)]">
           {user.role} / {user.enabled ? 'enabled' : 'disabled'}
           {isSelf ? ' / current account' : ''}
         </p>
@@ -330,7 +330,7 @@ function AdminUserEditor({
             Save
           </button>
           <button
-            className="min-h-10 rounded-md border border-rose-200 bg-white px-3 py-2 text-sm font-bold text-rose-700 disabled:opacity-50"
+            className="min-h-10 rounded-md border border-rose-200 bg-[var(--surface)] px-3 py-2 text-sm font-bold text-rose-700 disabled:opacity-50"
             disabled={disabled || isSelf}
             onClick={() => onDelete(user.id)}
             type="button"
@@ -341,7 +341,7 @@ function AdminUserEditor({
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
         <input
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
+          className="min-h-10 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 text-sm"
           minLength={8}
           name={`reset-${user.id}`}
           placeholder="New password for reset"
@@ -349,7 +349,7 @@ function AdminUserEditor({
           disabled={disabled}
         />
         <button
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-800 disabled:opacity-50"
+          className="min-h-10 rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm font-bold text-[var(--text)] disabled:opacity-50"
           disabled={disabled}
           onClick={(event) => {
             const form = event.currentTarget.form;

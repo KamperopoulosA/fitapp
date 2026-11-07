@@ -3,8 +3,10 @@ import { isDevTrustedAuthSession } from '../auth/authStorage';
 import { getSyncMeta, listOfflineMutations } from './offlineDb';
 import { listOfflineEvents, type SyncStatus } from './workoutQueue';
 import { subscribeToSyncStatus, syncOfflineQueue } from './syncOfflineQueue';
+import { useQueryClient } from '@tanstack/react-query';
 
 export function useOfflineSync() {
+  const queryClient = useQueryClient();
   const [status, setStatus] = useState<SyncStatus>(() =>
     isDevTrustedAuthSession() ? 'Local dev mode' : listOfflineEvents().length > 0 ? 'Saved on device' : 'Synced',
   );
@@ -24,12 +26,16 @@ export function useOfflineSync() {
         setStatus('Local dev mode');
         return;
       }
-      if (count > 0) {
-        setStatus('Saved on device');
-      }
+      if (count > 0) setStatus((current) => current === 'Synced' ? 'Saved on device' : current);
     };
-    const unsubscribe = subscribeToSyncStatus(setStatus);
+    let currentStatus: SyncStatus | undefined;
+    const unsubscribe = subscribeToSyncStatus((next) => { currentStatus = next; setStatus(next); });
     const handleQueueChanged = () => void refreshQueue();
+    const handleSynced = () => { void refreshQueue(); void queryClient.invalidateQueries(); };
+    const retryTimer = window.setInterval(() => {
+      if (currentStatus !== 'Conflict' && currentStatus !== 'Needs login') void syncOfflineQueue();
+    }, 30_000);
+    window.addEventListener('density-sync-completed', handleSynced);
     window.addEventListener('online', syncOfflineQueue);
     window.addEventListener('density-offline-queue-changed', handleQueueChanged);
     void refreshQueue();
@@ -37,10 +43,12 @@ export function useOfflineSync() {
 
     return () => {
       unsubscribe();
+      window.clearInterval(retryTimer);
+      window.removeEventListener('density-sync-completed', handleSynced);
       window.removeEventListener('online', syncOfflineQueue);
       window.removeEventListener('density-offline-queue-changed', handleQueueChanged);
     };
-  }, []);
+  }, [queryClient]);
 
   return { status, queuedCount, lastSyncAt, lastError, syncNow: syncOfflineQueue };
 }

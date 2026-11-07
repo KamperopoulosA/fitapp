@@ -19,15 +19,15 @@ export function LogPage() {
           <h2 className="page-title">Workout logger</h2>
         </div>
         <Card title="No active session" action={<StatusPill label="Ready" tone="ready" />}>
-          <p className="text-sm font-semibold text-[#686a73]">Start a routine and this tab becomes the fast logging surface.</p>
+          <p className="text-sm font-semibold text-[var(--muted)]">Start a routine and this tab becomes the fast logging surface.</p>
           <Link className="primary-button mt-4 w-full" to="/routines">Choose Routine</Link>
         </Card>
         {templates.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-3">
             {templates.slice(0, 3).map((template) => (
               <Link key={template.id} className="workout-row" to="/routines">
-                <span className="font-black text-[#111318]">{template.name}</span>
-                <span className="text-xs font-bold text-[#686a73]">{template.durationMinutes}m</span>
+                <span className="font-black text-[var(--text)]">{template.name}</span>
+                <span className="text-xs font-bold text-[var(--muted)]">{template.durationMinutes}m</span>
               </Link>
             ))}
           </div>
@@ -39,7 +39,7 @@ export function LogPage() {
   if (activeSessionQuery.isLoading) {
     return (
       <Card title="Restoring logger" action={<StatusPill label="Loading" tone="muted" />}>
-        <p className="text-sm font-semibold text-[#686a73]">Checking for an active session.</p>
+        <p className="text-sm font-semibold text-[var(--muted)]">Checking for an active session.</p>
       </Card>
     );
   }
@@ -58,7 +58,7 @@ export function LogPage() {
         <StatusPill label="Active" tone="work" />
       </div>
       <Card title="Resume active session" action={<StatusPill label={`${activeSession.setLogs.length}/${activeSession.plannedSets.length}`} tone="ready" />}>
-        <p className="text-sm font-semibold text-[#686a73]">Your set logs, timer, RPE and offline queue continue from the active session screen.</p>
+        <p className="text-sm font-semibold text-[var(--muted)]">Your set logs, timer, RPE and offline queue continue from the active session screen.</p>
         <Link className="primary-button mt-4 w-full" to={`/sessions/new?sessionId=${activeSession.id}`}>Open Logger</Link>
       </Card>
     </div>

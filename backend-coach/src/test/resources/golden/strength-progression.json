@@ -1,0 +1,9 @@
+[
+  {"name":"all at top","reps":[8,8],"rir":2,"decision":"PROGRESS","load":22.5,"minimums":[6,6]},
+  {"name":"uneven in range","reps":[8,7],"rir":2,"decision":"REPEAT","load":20,"minimums":[8,8]},
+  {"name":"build repetitions","reps":[6,7],"rir":2,"decision":"REPEAT","load":20,"minimums":[7,8]},
+  {"name":"below minimum","reps":[5,5],"rir":2,"decision":"REDUCE_LOAD","load":17.5,"minimums":[6,6]},
+  {"name":"missing set","reps":[8,null],"rir":2,"decision":"REPEAT","load":20,"minimums":[6,6]},
+  {"name":"zero RIR","reps":[8,8],"rir":0,"decision":"REPEAT","load":20,"minimums":[6,6]},
+  {"name":"low energy","reps":[8,8],"rir":2,"energy":"LOW","decision":"REPEAT","load":20,"minimums":[6,6]}
+]

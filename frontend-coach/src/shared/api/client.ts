@@ -16,6 +16,8 @@ export class ApiError extends Error {
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
+  const requestToken = getAuthToken();
+  if (!navigator.onLine) throw new NetworkError();
 
   try {
     const token = getAuthToken();
@@ -35,10 +37,11 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     throw new NetworkError(error instanceof Error ? error.message : undefined);
   }
 
+  if (requestToken !== getAuthToken()) throw new ApiError('Account changed. Please retry.', 409);
   if (!response.ok) {
     if (response.status === 401 && !isDevTrustedAuthToken()) {
-      clearAuthSession();
       window.dispatchEvent(new Event('density-auth-rejected'));
+      clearAuthSession();
     }
     const message = await readErrorMessage(response);
     throw new ApiError(message, response.status);
@@ -48,7 +51,9 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
     return undefined as T;
   }
 
-  return response.json() as Promise<T>;
+  const data = await response.json() as T;
+  if (requestToken !== getAuthToken()) throw new ApiError('Account changed. Please retry.', 409);
+  return data;
 }
 
 async function readErrorMessage(response: Response) {

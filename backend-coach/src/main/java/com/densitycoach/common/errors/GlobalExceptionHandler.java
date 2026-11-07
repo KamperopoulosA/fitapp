@@ -21,6 +21,10 @@ public class GlobalExceptionHandler {
   ResponseEntity<ApiErrorResponse> handleConflict(ConflictException exception, HttpServletRequest request) {
     return build(HttpStatus.CONFLICT, exception.getMessage(), "CONFLICT", request, List.of());
   }
+  @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
+  ResponseEntity<ApiErrorResponse> handleConcurrentUpdate(HttpServletRequest request) {
+    return build(HttpStatus.CONFLICT, "This record changed on another device. Your local changes were kept.", "VERSION_CONFLICT", request, List.of());
+  }
 
   @ExceptionHandler(ValidationException.class)
   ResponseEntity<ApiErrorResponse> handleValidation(ValidationException exception, HttpServletRequest request) {
@@ -52,6 +56,16 @@ public class GlobalExceptionHandler {
   @ExceptionHandler(Exception.class)
   ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
     return build(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected backend error", "UNEXPECTED_ERROR", request, List.of());
+  }
+
+  @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+  ResponseEntity<ApiErrorResponse> handleUnreadable(HttpServletRequest request) {
+    return build(HttpStatus.BAD_REQUEST, "Request contains invalid or missing fields", "INVALID_REQUEST", request, List.of());
+  }
+
+  @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+  ResponseEntity<ApiErrorResponse> handleUnsupportedMethod(HttpServletRequest request) {
+    return build(HttpStatus.METHOD_NOT_ALLOWED, "HTTP method is not supported", "METHOD_NOT_ALLOWED", request, List.of());
   }
 
   private ResponseEntity<ApiErrorResponse> build(

@@ -1,0 +1,30 @@
+import { act, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { beforeEach, expect, it, vi } from 'vitest';
+import type { WorkoutTemplate } from '../templates/types';
+import type { SetPrescription } from '../../shared/api/dtos';
+const api = vi.hoisted(() => ({ createTemplate: vi.fn(), updateTemplate: vi.fn() }));
+vi.mock('../templates/api/templatesApi', () => api);
+vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: [] }) }));
+vi.mock('../../shared/components/Sheet', () => ({ Sheet: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
+vi.mock('../../shared/offline/offlineDb', () => ({ getCachedExerciseCatalog: async () => [] }));
+vi.mock('../../shared/offline/syncOfflineQueue', () => ({ syncOfflineQueue: async () => undefined }));
+import { RoutineEditor } from './RoutineEditor';
+beforeEach(() => vi.clearAllMocks());
+it('keeps independent set counts during batched mobile edits and preserves entry identity', async () => {
+  const prescription: SetPrescription = { exerciseIdentity: 'bench', equipment: 'barbell', grip: '', loadType: 'EXTERNAL', setRole: 'WORKING', targetKind: 'REP_RANGE', repMin: 6, repMax: 8, loadKg: 20, loadIncrementKg: 2.5, restSeconds: 90, strategy: 'DOUBLE_PROGRESSION' };
+  const initial = { id: 'routine', name: 'Bench', category: 'Push', exercises: [{ id: 'stable-entry', name: 'Bench', prescription, sets: 3 }] } as WorkoutTemplate;
+  const host = document.createElement('div'); document.body.append(host); const root = createRoot(host);
+  act(() => root.render(<RoutineEditor initial={initial} onSaved={() => undefined} onClose={() => undefined} />));
+  const input = (label: string) => [...host.querySelectorAll('label')].find(l => l.textContent?.startsWith(label))!.querySelector('input')!;
+  const change = (label: string, value: string) => { const element = input(label); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, value); element.dispatchEvent(new Event('input', { bubbles: true })); };
+  act(() => {
+    change('Working sets', '2'); change('Warm-up sets', '1');
+  });
+  await act(async () => { host.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+  expect(api.updateTemplate).toHaveBeenCalledTimes(1);
+  const row = api.updateTemplate.mock.calls[0][1].exercises[0];
+  expect(row.entryId).toBe('stable-entry'); expect(row.setPlans.map((p: { prescription: SetPrescription }) => p.prescription.setRole)).toEqual(['WARMUP', 'WORKING', 'WORKING']);
+  expect(row.setPlans[0].prescription.loadKg).toBe(10);
+  act(() => root.unmount()); host.remove();
+});

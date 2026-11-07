@@ -78,10 +78,12 @@ export function useCompleteSessionMutation(sessionId: string) {
 
   return useMutation({
     mutationFn: (input: CompleteSessionInput) => completeSession(sessionId, input),
-    onSuccess: (summary) => {
+    onSuccess: async (summary) => {
       queryClient.setQueryData(['sessions', sessionId, 'summary'], summary);
-      queryClient.invalidateQueries({ queryKey: ['sessions', sessionId] });
-      queryClient.invalidateQueries({ queryKey: ['sessions', 'active'] });
+      await queryClient.cancelQueries({ queryKey: ['sessions', 'active'], exact: true });
+      queryClient.setQueryData(['sessions', 'active'], (active: Awaited<ReturnType<typeof getActiveSession>> | null | undefined) =>
+        active?.id === sessionId ? null : active);
+      void queryClient.invalidateQueries({ queryKey: ['sessions', 'active'] });
     },
   });
 }

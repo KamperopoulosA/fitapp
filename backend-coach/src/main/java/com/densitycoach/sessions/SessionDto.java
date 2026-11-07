@@ -14,7 +14,10 @@ public record SessionDto(
     Instant startedAt,
     Instant completedAt,
     List<PlannedSetDto> plannedSets,
-    List<SetLogDto> setLogs
+    List<SetLogDto> setLogs,
+    com.densitycoach.training.WorkoutMode workoutMode,
+    String routineRevisionId,
+    String scheduleOccurrenceId
 ) {
   static SessionDto from(TrainingSession session) {
     return new SessionDto(
@@ -26,7 +29,7 @@ public record SessionDto(
         session.getStartedAt(),
         session.getCompletedAt(),
         session.getPlannedSets().stream().map(PlannedSetDto::from).toList(),
-        session.getSetLogs().stream().map(SetLogDto::from).toList()
+        session.getSetLogs().stream().map(SetLogDto::from).toList(), session.getWorkoutMode(), session.getRoutineRevisionId(), session.getScheduleOccurrenceId()
     );
   }
 }

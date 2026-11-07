@@ -41,6 +41,9 @@ public class ProgressionAiDecisionEnhancer {
   private final ExerciseCatalogRepository exerciseCatalogRepository;
   private final boolean aiEnabled;
   private final long timeoutMs;
+  private final java.util.concurrent.ThreadPoolExecutor executor = new java.util.concurrent.ThreadPoolExecutor(2, 2, 10, TimeUnit.SECONDS,
+      new java.util.concurrent.ArrayBlockingQueue<>(8), task -> { var thread = new Thread(task, "progression-decision"); thread.setDaemon(true); return thread; }, new java.util.concurrent.ThreadPoolExecutor.AbortPolicy());
+  @jakarta.annotation.PreDestroy public void close() { executor.shutdownNow(); }
 
   public ProgressionAiDecisionEnhancer(
       ProgressionAiService aiService,
@@ -56,6 +59,7 @@ public class ProgressionAiDecisionEnhancer {
     this.exerciseCatalogRepository = exerciseCatalogRepository;
     this.aiEnabled = aiEnabled;
     this.timeoutMs = timeoutMs;
+    executor.allowCoreThreadTimeOut(true);
   }
 
   public EnhancedProgressionTarget enhance(TrainingSession session, NextTarget baseline) {
@@ -74,11 +78,19 @@ public class ProgressionAiDecisionEnhancer {
 
     var started = System.nanoTime();
     AiProgressionDecisionResult decision;
+    java.util.concurrent.Future<AiProgressionDecisionResult> pending;
+    try { pending = executor.submit(() -> aiService.recommend(context)); }
+    catch (java.util.concurrent.RejectedExecutionException e) {
+      baseline.setDecisionSource(NextTargetDecisionSource.AI_ERROR);
+      return new EnhancedProgressionTarget(baseline, AiProgressionDecisionResult.error("unknown", "unknown", "Decision service is busy; deterministic fallback used."), contextHash, 0);
+    }
     try {
-      decision = CompletableFuture.supplyAsync(() -> aiService.recommend(context)).get(timeoutMs, TimeUnit.MILLISECONDS);
+      decision = pending.get(timeoutMs, TimeUnit.MILLISECONDS);
     } catch (TimeoutException exception) {
+      pending.cancel(true);
       decision = AiProgressionDecisionResult.timeout("unknown", "unknown", "AI decision exceeded " + timeoutMs + "ms.");
     } catch (InterruptedException exception) {
+      pending.cancel(true);
       Thread.currentThread().interrupt();
       decision = AiProgressionDecisionResult.error("unknown", "unknown", "AI decision was interrupted.");
     } catch (ExecutionException exception) {
@@ -104,7 +116,7 @@ public class ProgressionAiDecisionEnhancer {
       baseline.setDecisionSource(decision.source());
       return new ResolvedDecision(baseline, decision);
     }
-    if (decision.confidence() < MIN_CONFIDENCE || containsMedicalAdvice(decision)) {
+    if (decision.source() != NextTargetDecisionSource.AI_ENHANCED || !Double.isFinite(decision.confidence()) || decision.confidence() < MIN_CONFIDENCE || decision.confidence() > 1 || containsMedicalAdvice(decision)) {
       baseline.setDecisionSource(NextTargetDecisionSource.AI_REJECTED);
       return new ResolvedDecision(baseline, AiProgressionDecisionResult.rejected(decision.provider(), decision.model(), "AI decision failed confidence or safety guardrails."));
     }
@@ -113,11 +125,8 @@ public class ProgressionAiDecisionEnhancer {
     var selections = decision.selections() == null ? List.<AiProgressionCandidateSelection>of() : decision.selections();
     var selectedByExercise = new LinkedHashMap<String, ProgressionCandidateDto>();
     for (var selection : selections) {
-      if (selection == null || selection.candidateId() == null || selection.exerciseId() == null) {
-        continue;
-      }
-      var candidate = candidatesById.get(selection.candidateId());
-      if (candidate == null || !candidate.exerciseId().equals(selection.exerciseId())) {
+      var candidate = selection == null ? null : candidatesById.get(selection.candidateId());
+      if (selection == null || candidate == null || !candidate.exerciseId().equals(selection.exerciseId()) || selectedByExercise.containsKey(selection.exerciseId())) {
         baseline.setDecisionSource(NextTargetDecisionSource.AI_REJECTED);
         return new ResolvedDecision(baseline, AiProgressionDecisionResult.rejected(decision.provider(), decision.model(), "AI selected an unknown or mismatched candidate."));
       }
@@ -170,6 +179,9 @@ public class ProgressionAiDecisionEnhancer {
           "AI selected bounded candidate " + candidate.kind() + ". " + candidate.reason(),
           baselineItem.getBenchmarkCooldownDays()
       );
+      item.setPrescription(candidate.prescription());
+      item.setSetPlans(candidate.setPlans());
+      item.setTargetSets(baselineItem.getTargetSets());
       items.add(item);
     }
 
@@ -210,7 +222,24 @@ public class ProgressionAiDecisionEnhancer {
   private List<ProgressionCandidateDto> candidatesFor(TrainingSession session, NextTarget baseline) {
     var candidates = new ArrayList<ProgressionCandidateDto>();
     for (var item : baseline.getExerciseTargets()) {
+      if (item.getPrescription() != null) {
+        var p = item.getPrescription();
+        candidates.add(new ProgressionCandidateDto(item.getExerciseId() + ":baseline", item.getExerciseId(), item.getExerciseName(),
+            "baseline", item.getClassification(), item.getDecision(), item.getTargetText(), item.getProgressionLever(), item.getWhyThisTarget(), p, item.getSetPlans()));
+        if (item.getDecision() == ProgressionDecision.REDUCE_LOAD || item.getDecision() == ProgressionDecision.DELOAD) continue;
+        var current = session.getPlannedSets().stream().filter(s -> s.getExerciseId().equals(item.getExerciseId())
+            && s.getPrescription() != null && s.getPrescription().setRole() == com.densitycoach.training.SetPrescription.SetRole.WORKING)
+            .map(PlannedSet::getPrescription).findFirst().orElse(p);
+        candidates.add(new ProgressionCandidateDto(item.getExerciseId() + ":conservative", item.getExerciseId(), item.getExerciseName(),
+            "conservative", item.getClassification(), ProgressionDecision.REPEAT,
+            "Repeat " + current.repMin() + "-" + current.repMax() + " @ " + current.loadKg() + " kg", "Repeat prescription",
+            "Repeat the saved working-set prescription without increasing load or reps.", current,
+            session.getPlannedSets().stream().filter(s -> s.getExerciseId().equals(item.getExerciseId()) && s.getPrescription() != null && s.getPrescription().setRole() == com.densitycoach.training.SetPrescription.SetRole.WORKING)
+                .map(s -> new com.densitycoach.training.SetPlan(s.getSetKey() == null ? s.getExerciseId() + ":" + s.getSetNumber() : s.getSetKey(), s.getPrescription(), s.getTargetRir())).toList()));
+        continue;
+      }
       candidates.add(baselineCandidate(item));
+      if (item.getDecision() == ProgressionDecision.DELOAD || item.getDecision() == ProgressionDecision.REDUCE_LOAD) continue;
       candidates.add(conservativeCandidate(session, item));
       if (progressiveAllowed(session, item)) {
         candidates.add(progressiveCandidate(item));
@@ -229,7 +258,7 @@ public class ProgressionAiDecisionEnhancer {
         item.getDecision(),
         item.getTargetText(),
         item.getProgressionLever(),
-        item.getWhyThisTarget()
+        item.getWhyThisTarget(), item.getPrescription(), item.getSetPlans()
     );
   }
 
@@ -302,10 +331,24 @@ public class ProgressionAiDecisionEnhancer {
         failed,
         skipped,
         session.getNotes()
-    );
+    ) + "\nSet observations:\n" + session.getSetLogs().stream().map(log -> log.getPlannedSet().getExerciseName()
+        + " prescription=" + log.getPlannedSet().getPrescription() + " actual=" + log.getCompletedValue()
+        + " loadKg=" + log.getLoadKg() + " rir=" + log.getRir() + " status=" + log.getStatus())
+        .collect(java.util.stream.Collectors.joining("\n"));
   }
 
   private String recentHistory(TrainingSession session) {
+    if (session.getWorkoutMode() == com.densitycoach.training.WorkoutMode.STRENGTH) {
+      var keys = session.getPlannedSets().stream().filter(s -> s.getPrescription() != null)
+          .map(s -> s.getPrescription().comparisonKey()).collect(java.util.stream.Collectors.toSet());
+      return sessionRepository.findAllByUserIdAndStatusOrderByStartedAtDesc(session.getUserId(), SessionStatus.COMPLETED, PageRequest.of(0, 50))
+          .getContent().stream().filter(s -> !s.getId().equals(session.getId()))
+          .flatMap(s -> s.getSetLogs().stream().filter(log -> log.getPlannedSet().getPrescription() != null
+              && keys.contains(log.getPlannedSet().getPrescription().comparisonKey()))
+              .map(log -> s.getCompletedAt() + " " + log.getPlannedSet().getPrescription().comparisonKey() + ": "
+                  + log.getCompletedValue() + " @ " + log.getLoadKg() + "kg RIR=" + log.getRir() + " status=" + log.getStatus()))
+          .limit(30).collect(java.util.stream.Collectors.joining("\n"));
+    }
     return session.getPlannedSets().stream()
         .collect(java.util.stream.Collectors.groupingBy(PlannedSet::getExerciseId, LinkedHashMap::new, java.util.stream.Collectors.toList()))
         .entrySet().stream()
@@ -334,7 +377,7 @@ public class ProgressionAiDecisionEnhancer {
 
   private String exerciseMetadata(List<ProgressionCandidateDto> candidates) {
     return candidates.stream()
-        .map(ProgressionCandidateDto::exerciseId)
+        .map(candidate -> candidate.prescription() == null ? candidate.exerciseId() : candidate.prescription().exerciseIdentity())
         .distinct()
         .map(exerciseId -> exerciseCatalogRepository.findById(exerciseId)
             .map(this::metadataLine)
@@ -378,7 +421,7 @@ public class ProgressionAiDecisionEnhancer {
         valueOrDefault(decision.rationale(), ""),
         join(decision.coachingCues()),
         join(decision.riskFlags()),
-        decision.selections() == null ? "" : decision.selections().stream().map(AiProgressionCandidateSelection::rationale).reduce((left, right) -> left + " " + right).orElse("")
+        decision.selections() == null ? "" : decision.selections().stream().filter(java.util.Objects::nonNull).map(AiProgressionCandidateSelection::rationale).filter(java.util.Objects::nonNull).reduce((left, right) -> left + " " + right).orElse("")
     ).toLowerCase(Locale.ROOT);
     return combined.contains("diagnose")
         || combined.contains("prescribe")

@@ -1,0 +1,10 @@
+alter table workout_template add column workout_mode varchar(20) not null default 'TIMED';
+alter table template_exercise add column prescription text;
+alter table template_exercise add column warmup_sets integer not null default 0;
+alter table training_sessions add column workout_mode varchar(20) not null default 'TIMED';
+alter table training_sessions add column applied_target_id uuid;
+alter table planned_set add column prescription text;
+alter table set_log add column rir integer;
+alter table next_target_item add column prescription text;
+alter table next_target_item add column target_sets integer;
+create index idx_workout_template_owner on workout_template(owner_user_id);

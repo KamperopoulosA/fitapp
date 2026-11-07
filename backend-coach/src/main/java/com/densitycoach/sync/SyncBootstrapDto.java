@@ -17,6 +17,12 @@ public record SyncBootstrapDto(
     NextTargetDto latestNextTarget,
     SessionDto activeSession,
     List<HistorySessionDto> recentHistory,
-    ProgressOverviewDto progressOverview
+    ProgressOverviewDto progressOverview,
+    List<Integer> supportedMutationVersions
 ) {
+  public SyncBootstrapDto(String syncCursor, List<TemplateDto> templates, List<ExerciseDto> exerciseCatalog,
+      TrainingProfileDto trainingProfile, NextTargetDto latestNextTarget, SessionDto activeSession,
+      List<HistorySessionDto> recentHistory, ProgressOverviewDto progressOverview) {
+    this(syncCursor, templates, exerciseCatalog, trainingProfile, latestNextTarget, activeSession, recentHistory, progressOverview, List.of(1, 2, 3));
+  }
 }

@@ -16,6 +16,24 @@ public record TemplateExerciseRequest(
     String variationName,
     int variationRank,
     Double defaultLoadKg,
-    boolean benchmarkEligible
+    boolean benchmarkEligible,
+    com.densitycoach.training.SetPrescription prescription,
+    @Min(0) @jakarta.validation.constraints.Max(5) int warmupSets,
+    String entryId,
+    java.util.List<com.densitycoach.training.SetPlan> setPlans,
+    String groupId,
+    @Min(0) @jakarta.validation.constraints.Max(1800) Integer groupRestSeconds
 ) {
+  public TemplateExerciseRequest(String name, int sets, int targetValue, TargetUnit targetUnit, String intervalLabel,
+      ProgressionProfile progressionProfile, String exerciseFamily, String variationName, int variationRank,
+      Double defaultLoadKg, boolean benchmarkEligible, com.densitycoach.training.SetPrescription prescription, int warmupSets) {
+    this(name, sets, targetValue, targetUnit, intervalLabel, progressionProfile, exerciseFamily, variationName,
+        variationRank, defaultLoadKg, benchmarkEligible, prescription, warmupSets, null, null, null, null);
+  }
+  public TemplateExerciseRequest(String name, int sets, int targetValue, TargetUnit targetUnit, String intervalLabel,
+      ProgressionProfile progressionProfile, String exerciseFamily, String variationName, int variationRank,
+      Double defaultLoadKg, boolean benchmarkEligible) {
+    this(name, sets, targetValue, targetUnit, intervalLabel, progressionProfile, exerciseFamily, variationName,
+        variationRank, defaultLoadKg, benchmarkEligible, null, 0);
+  }
 }

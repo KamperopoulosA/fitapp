@@ -12,7 +12,7 @@ type ApiErrorCardProps = {
 export function ApiErrorCard({ title, message, actionHref = '/today', actionLabel = 'Back to Today' }: ApiErrorCardProps) {
   return (
     <Card title={title} action={<StatusPill label="Error" tone="work" />}>
-      <p className="text-sm text-slate-600">{message ?? 'The latest data could not be loaded. Try again in a moment.'}</p>
+      <p className="text-sm text-[var(--muted)]">{message ?? 'The latest data could not be loaded. Try again in a moment.'}</p>
       <Link
         to={actionHref}
         className="mt-5 inline-flex rounded-md bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800"

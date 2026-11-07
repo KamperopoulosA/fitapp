@@ -58,7 +58,7 @@ public class SessionSummaryService {
         nextTarget.getClassification(),
         nextTarget.getTargetText(),
         prLabels(session),
-        benchmark != null && benchmark.recorded()
+        benchmark != null && benchmark.recorded(), session.getWorkoutMode()
     );
   }
 

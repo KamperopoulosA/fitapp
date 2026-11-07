@@ -1,0 +1,43 @@
+@startuml
+title Mobile Workout Snapshots
+class WorkoutTemplate {
+  ownerId
+  version
+  currentRevisionId
+}
+class RoutineRevision {
+  id
+  immutableSnapshotJson
+}
+class TrainingSession {
+  userId
+  routineRevisionId
+  scheduleOccurrenceId
+  workoutMode
+}
+class PlannedSet {
+  entryId
+  setKey
+  prescription
+  targetRir
+  groupId
+}
+class SetLog {
+  actualRepsOrSeconds
+  actualLoadKg
+  completionStatus
+  optionalRir
+}
+class ScheduleRevision
+class ScheduleOccurrence {
+  date
+  timezoneSnapshot
+  templateId
+}
+WorkoutTemplate "1" -- "many" RoutineRevision
+RoutineRevision "1" <-- "many" TrainingSession : started from
+TrainingSession "1" *-- "many" PlannedSet
+PlannedSet "1" -- "0..1" SetLog
+ScheduleRevision ..> ScheduleOccurrence : materializes
+TrainingSession --> ScheduleOccurrence : optional
+@enduml

@@ -1,7 +1,9 @@
 import type { SyncMutationDto, SyncMutationOperationDto } from '../api/dtos';
 import { saveOfflineMutation } from './offlineDb';
+import { accountStorage, accountId } from './accountScope';
 
 const QUEUE_STORAGE_KEY = 'densityCoach.offlineWorkoutQueue';
+const pendingWrites = new Set<Promise<void>>();
 
 export type SyncStatus = 'Synced' | 'Saved on device' | 'Syncing' | 'Sync failed' | 'Local dev mode' | 'Conflict' | 'Needs login';
 
@@ -13,6 +15,8 @@ export type OfflineWorkoutEvent = {
   createdAt: string;
   localSessionId?: string;
   mapsLocalSession?: boolean;
+  ownerUserId?: string;
+  schemaVersion?: number;
 };
 
 export class NetworkError extends Error {
@@ -28,7 +32,7 @@ export function createClientRequestId(prefix: string) {
 
 export function listOfflineEvents(): OfflineWorkoutEvent[] {
   try {
-    return JSON.parse(localStorage.getItem(QUEUE_STORAGE_KEY) ?? '[]') as OfflineWorkoutEvent[];
+    return JSON.parse(accountStorage.getItem(QUEUE_STORAGE_KEY) ?? '[]') as OfflineWorkoutEvent[];
   } catch {
     return [];
   }
@@ -36,18 +40,28 @@ export function listOfflineEvents(): OfflineWorkoutEvent[] {
 
 export function queueOfflineEvent(event: Omit<OfflineWorkoutEvent, 'createdAt'>) {
   const events = listOfflineEvents();
-  const createdAt = new Date().toISOString();
-  events.push({ ...event, createdAt });
-  localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(events));
-  const mutation = toSyncMutation({ ...event, createdAt });
+  const lastTime = events.reduce((latest, item) => Math.max(latest, Date.parse(item.createdAt) || 0), 0);
+  const createdAt = new Date(Math.max(Date.now(), lastTime + 1)).toISOString();
+  const ownedEvent = { ...event, createdAt, ownerUserId: accountId(), schemaVersion: 2 };
+  events.push(ownedEvent);
+  accountStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(events));
+  const mutation = toSyncMutation(ownedEvent);
   if (mutation) {
-    void saveOfflineMutation(mutation);
+    const write = saveOfflineMutation(mutation).catch(() => {
+      // The synchronous legacy queue remains available for retry if IndexedDB fails.
+    });
+    pendingWrites.add(write);
+    void write.finally(() => pendingWrites.delete(write));
   }
   window.dispatchEvent(new Event('density-offline-queue-changed'));
 }
 
+export async function flushOfflineQueueWrites() {
+  await Promise.all([...pendingWrites]);
+}
+
 export function replaceOfflineEvents(events: OfflineWorkoutEvent[]) {
-  localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(events));
+  accountStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(events));
   window.dispatchEvent(new Event('density-offline-queue-changed'));
 }
 
@@ -77,10 +91,15 @@ function toSyncMutation(event: OfflineWorkoutEvent): SyncMutationDto | null {
     entityId,
     body,
     createdAt: event.createdAt,
+    ownerUserId: event.ownerUserId,
+    schemaVersion: event.schemaVersion,
   };
 }
 
 function operationFor(event: OfflineWorkoutEvent): SyncMutationOperationDto | null {
+  if (event.method === 'POST' && /\/api\/v1\/sessions\/[^/]+\/substitute$/.test(event.path)) return 'SUBSTITUTE_EXERCISE';
+  if (event.method === 'POST' && /\/api\/v1\/sessions\/[^/]+\/undo-set$/.test(event.path)) return 'UNDO_SET';
+  if (event.method === 'POST' && /\/api\/v1\/sessions\/[^/]+\/planned-sets$/.test(event.path)) return 'APPEND_SET';
   if (event.method === 'POST' && event.path === '/api/v1/sessions') {
     return 'START_SESSION';
   }

@@ -23,3 +23,8 @@ local.properties
 backend-coach/.mvn/wrapper/apache-maven-*/
 backend-coach/.mvn/wrapper/apache-maven-*.zip
 screenshots/.chrome-profile*/
+frontend-coach/test-results/
+frontend-coach/playwright-report/
+frontend-coach/.offline-e2e-dist/
+frontend-coach/coverage/
+frontend-coach/mobile-runtime-audit.json

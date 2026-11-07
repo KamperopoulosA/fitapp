@@ -22,7 +22,7 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-  private static final List<String> CORS_ALLOWED_METHODS = List.of("GET", "POST", "PATCH", "DELETE", "OPTIONS");
+  private static final List<String> CORS_ALLOWED_METHODS = List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS");
   private static final List<String> CORS_ALLOWED_HEADERS = List.of("Authorization", "Content-Type");
 
   @Bean

@@ -24,7 +24,7 @@ public class SyncMutationAudit {
   private SyncMutationStatus status;
 
   private String serverEntityId;
-  @Column(length = 4096)
+  @Column(columnDefinition = "text")
   private String responseJson;
   @Column(length = 2048)
   private String error;

@@ -1,0 +1,28 @@
+@startuml
+title Offline Auth State Machine
+
+[*] --> unauthenticated
+
+unauthenticated --> onlineAuthenticated: online login/register success
+onlineAuthenticated --> offlinePinSetupRequired: no local PIN
+offlinePinSetupRequired --> onlineAuthenticated: PIN saved
+offlinePinSetupRequired --> unauthenticated: sign out
+
+onlineAuthenticated --> offlineLocked: app restart + /me network error + PIN exists
+offlineLocked --> offlineAuthenticated: correct PIN
+offlineLocked --> offlineLocked: wrong PIN under limit
+offlineLocked --> offlineLocked: five wrong attempts / temporary lockout
+offlineLocked --> unauthenticated: sign out
+
+offlineAuthenticated --> onlineAuthenticated: reconnect + /me valid
+offlineAuthenticated --> syncBlockedNeedsLogin: reconnect + /me 401
+
+onlineAuthenticated --> syncBlockedNeedsLogin: any API 401
+syncBlockedNeedsLogin --> unauthenticated: clear cached auth
+syncBlockedNeedsLogin --> onlineAuthenticated: online login success
+
+onlineAuthenticated --> unauthenticated: sign out
+unauthenticated --> needsLogin: backend unavailable without local unlock
+needsLogin --> onlineAuthenticated: online login success
+
+@enduml

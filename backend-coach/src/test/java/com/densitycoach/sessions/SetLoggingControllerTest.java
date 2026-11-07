@@ -157,7 +157,7 @@ class SetLoggingControllerTest {
         .andExpect(status().isConflict())
         .andExpect(jsonPath("$.code").value("CONFLICT"));
 
-    var cancelled = new TrainingSession("manual-template", "Manual", com.densitycoach.templates.IntervalType.EMOM);
+    var cancelled = new TrainingSession("manual-template", "Manual", com.densitycoach.templates.IntervalType.EMOM, null, completedSession.getUserId());
     cancelled.addPlannedSet(new PlannedSet("manual-block", "Manual Block", 1, 1, 5, com.densitycoach.templates.TargetUnit.REPS));
     cancelled.cancel();
     cancelled = sessionRepository.save(cancelled);

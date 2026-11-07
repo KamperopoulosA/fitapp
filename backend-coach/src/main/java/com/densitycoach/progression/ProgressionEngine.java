@@ -46,6 +46,9 @@ public class ProgressionEngine {
   }
 
   public NextTarget generateNextTarget(TrainingSession session) {
+    if (session.getWorkoutMode() == com.densitycoach.training.WorkoutMode.STRENGTH) {
+      return new com.densitycoach.training.StrengthProgression().generate(session);
+    }
     if (session.getPlannedSets().isEmpty()) {
       return createTarget(
           session,

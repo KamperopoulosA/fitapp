@@ -41,6 +41,7 @@ export function getStoredUser(): AuthUser | null {
 }
 
 export function clearAuthSession() {
+  window.dispatchEvent(new Event('density-account-locked'));
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
   localStorage.removeItem(DEV_TRUSTED_KEY);
